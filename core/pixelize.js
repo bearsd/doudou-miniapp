@@ -210,6 +210,8 @@ const DEFAULTS = {
   enhance: true,
   centerSubject: true,   // crop 前景 → 缩放到 subjectRatio 塞居中
   subjectRatio: 0.76,    // 主体占最终画布的比例，四周留白
+  mergeSimilar: true,    // K-means 后合并接近的调色板色（避免"24 种米色"）
+  mergeThreshold: 40,    // perceptualDist 阈值。< 40 视为几乎同色（redmean 距离）
 }
 
 // 找前景像素的 bounding box。isFg = Uint8Array 长度 w*h。
@@ -328,6 +330,34 @@ function pixelizeRGBA(rgba, workW, workH, opts) {
 
   const centroids = kmeans(samples, Math.max(1, cfg.maxColors), 7)
   const centroidToPaletteIdx = centroids.map((c) => nearestPaletteIndex(c[0], c[1], c[2]))
+
+  // 合并近似色：如果多个 centroid 映射到几乎相同的调色板色，把后面的重新指到前面
+  // 这是解决"24 种米灰色"问题的关键：K-means 分出 24 类不代表玩家能分辨 24 类
+  if (cfg.mergeSimilar) {
+    const remap = {}  // paletteIdx → 主色 paletteIdx（若被合并）
+    for (let i = 0; i < centroidToPaletteIdx.length; i++) {
+      const pi = centroidToPaletteIdx[i]
+      if (remap[pi] !== undefined) continue
+      const [pr, pg, pb] = PALETTE_RGB[pi].rgb
+      for (let j = 0; j < i; j++) {
+        const pj = centroidToPaletteIdx[j]
+        const targetPj = remap[pj] !== undefined ? remap[pj] : pj
+        if (targetPj === pi) continue
+        const [qr, qg, qb] = PALETTE_RGB[targetPj].rgb
+        const d = perceptualDist(pr, pg, pb, qr, qg, qb)
+        if (d < cfg.mergeThreshold) {
+          remap[pi] = targetPj
+          break
+        }
+      }
+    }
+    // 应用 remap
+    for (let i = 0; i < centroidToPaletteIdx.length; i++) {
+      const pi = centroidToPaletteIdx[i]
+      if (remap[pi] !== undefined) centroidToPaletteIdx[i] = remap[pi]
+    }
+  }
+
   const usedIdxSet = new Set()
   const usedIdxOrdered = []
   for (const idx of centroidToPaletteIdx) {

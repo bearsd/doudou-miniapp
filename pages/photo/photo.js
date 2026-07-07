@@ -5,7 +5,7 @@ const storage = require('../../utils/storage.js')
 const MANIFEST = require('../../images/levels/manifest.js')
 
 const SIZE_OPTIONS = [16, 32, 64]
-const COLOR_OPTIONS = [6, 12, 24]
+const COLOR_OPTIONS = [6, 10, 16]
 const MODE_LABELS = {
   auto: '自动识别',
   photo: '普通照片',
@@ -24,7 +24,7 @@ Page({
     imageMode: 'auto',           // 'auto' | 'photo' | 'pixel'
     detectedMode: '',            // 自动识别的结果（'photo' | 'pixel'）供 UI 展示
     size: 16,
-    maxColors: 8,
+    maxColors: 6,
     removeBg: true,
     enhance: true,
     sizeOptions: SIZE_OPTIONS,
