@@ -1,3 +1,85 @@
+const storage = require('../../utils/storage.js')
+
 Page({
-  onLoad() {},
+  data: {
+    artworks: [],
+    preview: null,   // { uri, levelName, beadTotal, createdAt } | null
+  },
+
+  onShow() {
+    this.refresh()
+  },
+
+  refresh() {
+    const list = storage.listArtworks().map((a) => ({
+      ...a,
+      dateText: this.formatDate(a.createdAt),
+    }))
+    this.setData({ artworks: list })
+  },
+
+  formatDate(ts) {
+    if (!ts) return ''
+    const d = new Date(ts)
+    const pad = (n) => (n < 10 ? '0' + n : '' + n)
+    return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate())
+  },
+
+  onPreview(e) {
+    const idx = e.currentTarget.dataset.i
+    const item = this.data.artworks[idx]
+    if (!item) return
+    wx.vibrateShort({ type: 'light' })
+    this.setData({ preview: item })
+  },
+
+  onClosePreview() {
+    this.setData({ preview: null })
+  },
+
+  onShareImage() {
+    if (!this.data.preview) return
+    wx.showShareImageMenu({ path: this.data.preview.uri })
+  },
+
+  onSaveToAlbum() {
+    if (!this.data.preview) return
+    wx.saveImageToPhotosAlbum({
+      filePath: this.data.preview.uri,
+      success: () => wx.showToast({ title: '已存到相册', icon: 'success' }),
+      fail: (e) => {
+        // 用户拒绝授权
+        if (e.errMsg && e.errMsg.indexOf('auth') >= 0) {
+          wx.openSetting({
+            success: (res) => {
+              if (res.authSetting['scope.writePhotosAlbum']) {
+                this.onSaveToAlbum()
+              }
+            },
+          })
+        } else {
+          wx.showToast({ title: '保存失败', icon: 'none' })
+        }
+      },
+    })
+  },
+
+  onDelete() {
+    if (!this.data.preview) return
+    const id = this.data.preview.id
+    wx.showModal({
+      title: '删除这幅作品？',
+      content: '此操作无法撤销',
+      confirmText: '删除',
+      confirmColor: '#FF5C7A',
+      success: (res) => {
+        if (!res.confirm) return
+        storage.deleteArtwork(id)
+        this.setData({ preview: null })
+        this.refresh()
+      },
+    })
+  },
+
+  noop() {},
 })

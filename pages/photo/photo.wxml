@@ -1,1 +1,105 @@
-<view class="ph"><text>照片转拼豆 · 待开发</text></view>
+<view class="root">
+  <view wx:if="{{step === 'pick'}}" class="pick-block">
+    <text class="hero-title">照片转拼豆</text>
+    <text class="hero-sub">拍一张或选一张，一键变像素图纸</text>
+    <view class="pick-btn pressable" bindtap="onPick" hover-class="none">
+      <text class="pick-btn-text">选择照片</text>
+    </view>
+    <text class="tip">建议正方形照片，主体居中，背景干净</text>
+  </view>
+
+  <view wx:else class="preview-block">
+    <!-- 原图 + 预览 -->
+    <view class="row-2">
+      <view class="preview-card">
+        <text class="card-label">原图</text>
+        <image class="preview-img" src="{{sourceUri}}" mode="aspectFill"></image>
+      </view>
+      <view class="preview-card">
+        <text class="card-label">预览</text>
+        <view class="preview-canvas-wrap">
+          <canvas type="2d" id="cv-preview" class="preview-canvas"></canvas>
+          <view wx:if="{{busy}}" class="busy-mask">
+            <text class="busy-text">{{busyText}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 网格档位 -->
+    <view class="row-config">
+      <text class="row-label">网格</text>
+      <view class="pill-row">
+        <view
+          wx:for="{{sizeOptions}}"
+          wx:key="*this"
+          class="pill {{size === item ? 'pill-active' : ''}}"
+          data-size="{{item}}"
+          bindtap="onPickSize"
+          hover-class="none"
+        >
+          <text class="pill-text">{{item}}×{{item}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 颜色档位 -->
+    <view class="row-config">
+      <text class="row-label">颜色</text>
+      <view class="pill-row">
+        <view
+          wx:for="{{colorOptions}}"
+          wx:key="*this"
+          class="pill {{maxColors === item ? 'pill-active' : ''}}"
+          data-c="{{item}}"
+          bindtap="onPickColors"
+          hover-class="none"
+        >
+          <text class="pill-text">{{item}} 色</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 开关 -->
+    <view class="switch-row">
+      <view
+        class="switch-btn {{removeBg ? 'switch-btn-on' : ''}}"
+        bindtap="onToggleBg"
+        hover-class="none"
+      >
+        <text class="switch-text">抠背景 · {{removeBg ? 'ON' : 'OFF'}}</text>
+      </view>
+      <view
+        class="switch-btn {{enhance ? 'switch-btn-on' : ''}}"
+        bindtap="onToggleEnhance"
+        hover-class="none"
+      >
+        <text class="switch-text">对比增强 · {{enhance ? 'ON' : 'OFF'}}</text>
+      </view>
+    </view>
+
+    <!-- 命名 -->
+    <input
+      class="name-input"
+      placeholder="给它起个名字"
+      value="{{previewName}}"
+      bindinput="onNameChange"
+    />
+
+    <!-- 操作 -->
+    <view class="action-row">
+      <view class="action-btn action-secondary" bindtap="onReChoose" hover-class="none">
+        <text>重选</text>
+      </view>
+      <view class="action-btn action-secondary" bindtap="onSave" hover-class="none">
+        <text>存图纸</text>
+      </view>
+      <view class="action-btn action-primary" bindtap="onPlay" hover-class="none">
+        <text>直接开拼</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 隐藏的工作 canvas —— 图片解码用 -->
+  <canvas type="2d" id="cv-work" class="work-canvas"></canvas>
+</view>

@@ -1,4 +1,68 @@
-<view class="ph">
-  <text>修复模式 · 待开发</text>
-  <text class="tip">关卡：{{levelId}}</text>
+<view class="root">
+  <view class="header">
+    <text class="title">{{levelName}}</text>
+    <text class="progress">已复原 {{locked}} / {{total}}</text>
+  </view>
+
+  <view class="toolbar">
+    <view
+      wx:if="{{zoomed}}"
+      class="tool-btn"
+      bindtap="onResetZoom"
+      hover-class="none"
+    >
+      <text class="tool-btn-text">RESET</text>
+    </view>
+  </view>
+
+  <view
+    class="board-viewport"
+    style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchEnd"
+  >
+    <view
+      class="board-wrap"
+      style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;transform:translate({{tx}}px,{{ty}}px) scale({{scale}});"
+    >
+      <canvas type="2d" id="cv-static" class="cv"></canvas>
+      <canvas type="2d" id="cv-beads" class="cv"></canvas>
+      <canvas type="2d" id="cv-anim" class="cv"></canvas>
+    </view>
+  </view>
+
+  <view class="tray-wrap">
+    <view class="tray-box">
+      <view wx:if="{{tray.length === 0}}" class="tray-empty">
+        <text>托盘空空，全在棋盘上</text>
+      </view>
+      <view wx:else class="tray-row">
+        <view
+          wx:for="{{tray}}"
+          wx:key="index"
+          class="tray-cell {{selection && selection.kind === 'tray' && selection.idx === index ? 'tray-cell-active' : ''}}"
+          data-i="{{index}}"
+          bindtap="onSelectTray"
+          hover-class="none"
+        >
+          <view class="tray-well" style="background-color:{{item.hex}};"></view>
+        </view>
+      </view>
+    </view>
+    <text class="tip">{{tip}}</text>
+  </view>
+
+  <view wx:if="{{showCompletion}}" class="modal-mask" bindtap="noop">
+    <view class="modal">
+      <text class="modal-title">修复成功 !</text>
+      <text class="modal-sub">共 {{total}} 颗归位</text>
+      <view class="modal-btns">
+        <view class="modal-btn modal-btn-primary" bindtap="onExit" hover-class="none">
+          <text>返回关卡</text>
+        </view>
+      </view>
+    </view>
+  </view>
 </view>

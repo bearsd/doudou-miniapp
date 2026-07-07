@@ -1,1 +1,50 @@
-<view class="ph"><text>我的作品 · 待开发</text></view>
+<view class="root">
+  <view wx:if="{{artworks.length === 0}}" class="empty">
+    <text class="empty-icon">◇</text>
+    <text class="empty-text">还没有作品</text>
+    <text class="empty-sub">完成一关，作品会自动收藏在这里</text>
+  </view>
+
+  <view wx:else class="grid">
+    <view
+      wx:for="{{artworks}}"
+      wx:key="id"
+      class="card pressable"
+      data-i="{{index}}"
+      bindtap="onPreview"
+      hover-class="none"
+    >
+      <image class="thumb" src="{{item.uri}}" mode="aspectFit"></image>
+      <text class="card-name">{{item.levelName}}</text>
+      <text class="card-meta">{{item.beadTotal}} 颗 · {{item.dateText}}</text>
+    </view>
+  </view>
+
+  <!-- 大图预览 -->
+  <view
+    wx:if="{{preview}}"
+    class="modal-mask"
+    bindtap="onClosePreview"
+    catch:touchmove="noop"
+  >
+    <view class="preview-box" catch:tap="noop">
+      <image class="preview-img" src="{{preview.uri}}" mode="aspectFit" show-menu-by-longpress></image>
+      <text class="preview-title">{{preview.levelName}}</text>
+      <text class="preview-sub">{{preview.beadTotal}} 颗 · {{preview.dateText}}</text>
+      <view class="preview-actions">
+        <view class="pv-btn" bindtap="onShareImage" hover-class="none">
+          <text>分享</text>
+        </view>
+        <view class="pv-btn" bindtap="onSaveToAlbum" hover-class="none">
+          <text>存相册</text>
+        </view>
+        <view class="pv-btn pv-btn-danger" bindtap="onDelete" hover-class="none">
+          <text>删除</text>
+        </view>
+      </view>
+      <view class="pv-close" bindtap="onClosePreview" hover-class="none">
+        <text>关闭</text>
+      </view>
+    </view>
+  </view>
+</view>

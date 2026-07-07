@@ -1,11 +1,141 @@
-.ph {
+.root {
   min-height: 100vh;
+  background: var(--color-bg-deep);
+  padding: 32rpx;
+  box-sizing: border-box;
+}
+
+.empty {
+  padding-top: 200rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20rpx;
+}
+.empty-icon {
+  font-size: 100rpx;
+  color: var(--color-panel-hi);
+}
+.empty-text {
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+}
+.empty-sub {
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24rpx;
+}
+.card {
+  width: calc(50% - 12rpx);
+  background: var(--color-panel);
+  border: 6rpx solid var(--color-outline);
+  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  padding: 20rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+}
+.thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  background: #3B4A63;
+}
+.card-name {
+  margin-top: 8rpx;
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+.card-meta {
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+}
+
+/* 大图预览 */
+.modal-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-bg-deep);
+  z-index: 20;
+}
+.preview-box {
+  width: 640rpx;
+  padding: 32rpx;
+  background: var(--color-panel);
+  border: 6rpx solid var(--color-outline);
+  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+}
+.preview-img {
+  width: 100%;
+  aspect-ratio: 1;
+  background: #3B4A63;
+}
+.preview-title {
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  margin-top: 8rpx;
+}
+.preview-sub {
   color: var(--color-ink-dim);
   font-family: Menlo, Consolas, monospace;
-  font-size: 26rpx;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+}
+.preview-actions {
+  margin-top: 12rpx;
+  display: flex;
+  gap: 16rpx;
+  width: 100%;
+}
+.pv-btn {
+  flex: 1;
+  padding: 20rpx 0;
+  text-align: center;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel-hi);
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 24rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+.pv-btn-danger {
+  background: var(--color-danger);
+}
+.pv-close {
+  margin-top: 8rpx;
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
   letter-spacing: 4rpx;
+  padding: 12rpx 40rpx;
 }

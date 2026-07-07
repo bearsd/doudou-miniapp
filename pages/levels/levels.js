@@ -1,6 +1,7 @@
 const app = getApp()
 const { LEVELS, countCellsByColor } = require('../../core/index.js')
 const { drawLevelThumbnail } = require('../../utils/thumbnail.js')
+const storage = require('../../utils/storage.js')
 
 const DIFFICULTIES = [
   { key: 'low', label: '低 · 16×16', match: (s) => s <= 16 },
@@ -10,50 +11,32 @@ const DIFFICULTIES = [
 
 Page({
   data: {
-    mode: 'fill',            // 'fill' | 'repair'
+    mode: 'fill',
     difficulty: 'low',
     difficulties: DIFFICULTIES.map(({ key, label }) => ({ key, label })),
-    // 三档分组后的关卡列表（含预计算的 total / done 状态）
-    grouped: { low: [], mid: [], high: [] },
+    // 每档：{ customs: [...], officials: [...] }
+    grouped: {
+      low: { customs: [], officials: [] },
+      mid: { customs: [], officials: [] },
+      high: { customs: [], officials: [] },
+    },
     doneMap: {},
     showPhotoCta: true,
   },
 
-  // 已经画过缩略图的 difficulty，避免重复画
   drawnDiffs: {},
-  // 缓存屏幕 dpr，减少查询
   dpr: 2,
+  // 缓存自定义关卡列表签名，onShow 时判断是否需要重画
+  lastCustomSig: '',
+  // 全部关卡数据（official + custom）合并索引，画缩略图时取用
+  allLevelsById: {},
 
   onLoad(query) {
     const mode = query.mode || 'fill'
     const screen = app.globalData.screen || {}
     this.dpr = screen.pixelRatio || 2
 
-    const progress = app.globalData.progress || {}
-
-    const grouped = { low: [], mid: [], high: [] }
-    for (const level of LEVELS) {
-      const diff = DIFFICULTIES.find((d) => d.match(level.size))
-      if (!diff) continue
-      const total = Object.values(countCellsByColor(level)).reduce((a, b) => a + b, 0)
-      grouped[diff.key].push({
-        id: level.id,
-        name: level.name,
-        size: level.size,
-        total,
-        done: !!progress[level.id],
-      })
-    }
-
-    this.setData({
-      mode,
-      grouped,
-      doneMap: progress,
-      showPhotoCta: mode === 'fill',
-    }, () => {
-      // 首屏就是 low，直接画
-      this.drawDifficulty('low')
-    })
+    this.rebuild(mode)
 
     wx.setNavigationBarTitle({
       title: mode === 'repair' ? '修复模式' : '关卡库',
@@ -61,22 +44,83 @@ Page({
   },
 
   onShow() {
-    // 刷新完成状态（可能刚玩完一关）
+    // 从其他页返回时，检查两件事：完成进度、自定义关卡列表
     const progress = app.globalData.progress || {}
-    const changed = JSON.stringify(progress) !== JSON.stringify(this.data.doneMap)
-    if (changed) {
-      const grouped = { low: [], mid: [], high: [] }
+    const customs = storage.listCustomLevels()
+    const customSig = customs.map((c) => c.id).join(',')
+    const progressChanged = JSON.stringify(progress) !== JSON.stringify(this.data.doneMap)
+    const customsChanged = customSig !== this.lastCustomSig
+
+    if (customsChanged) {
+      // 自定义关卡变化 —— 完全重建 + 重画
+      this.rebuild(this.data.mode)
+    } else if (progressChanged) {
+      // 仅 done 状态变，浅更新
+      const grouped = this.data.grouped
+      const next = {}
       for (const g of ['low', 'mid', 'high']) {
-        grouped[g] = this.data.grouped[g].map((l) => ({
-          ...l,
-          done: !!progress[l.id],
-        }))
+        next[g] = {
+          customs: grouped[g].customs.map((l) => ({ ...l, done: !!progress[l.id] })),
+          officials: grouped[g].officials.map((l) => ({ ...l, done: !!progress[l.id] })),
+        }
       }
-      this.setData({ doneMap: progress, grouped })
+      this.setData({ doneMap: progress, grouped: next })
     }
   },
 
-  // 切换难度 —— 只切 UI；未画过的难度懒加载画
+  rebuild(mode) {
+    const progress = app.globalData.progress || {}
+    const customs = storage.listCustomLevels()
+    this.lastCustomSig = customs.map((c) => c.id).join(',')
+
+    // 汇总所有关卡 —— 供画缩略图和 game/repair 页取用
+    // 注：官方走 core.LEVELS，自定义走 storage —— game.js 也要走同样的 fallback
+    this.allLevelsById = {}
+    for (const lv of LEVELS) this.allLevelsById[lv.id] = lv
+    for (const lv of customs) this.allLevelsById[lv.id] = lv
+
+    const build = (arr, isCustom) =>
+      arr.map((level) => {
+        const total = Object.values(countCellsByColor(level)).reduce((a, b) => a + b, 0)
+        return {
+          id: level.id,
+          name: level.name,
+          size: level.size,
+          total,
+          done: !!progress[level.id],
+          isCustom,
+        }
+      })
+
+    const grouped = {
+      low: { customs: [], officials: [] },
+      mid: { customs: [], officials: [] },
+      high: { customs: [], officials: [] },
+    }
+    for (const level of LEVELS) {
+      const diff = DIFFICULTIES.find((d) => d.match(level.size))
+      if (!diff) continue
+      grouped[diff.key].officials.push(build([level], false)[0])
+    }
+    for (const level of customs) {
+      const diff = DIFFICULTIES.find((d) => d.match(level.size))
+      if (!diff) continue
+      grouped[diff.key].customs.push(build([level], true)[0])
+    }
+
+    // 完全重建后，所有难度都需要重画
+    this.drawnDiffs = {}
+
+    this.setData({
+      mode,
+      grouped,
+      doneMap: progress,
+      showPhotoCta: mode === 'fill',
+    }, () => {
+      this.drawDifficulty(this.data.difficulty)
+    })
+  },
+
   onSelectDifficulty(e) {
     const key = e.currentTarget.dataset.key
     if (key === this.data.difficulty) return
@@ -86,19 +130,16 @@ Page({
     })
   },
 
-  // 画给定难度所有关卡的缩略图 —— 只画一次
   drawDifficulty(diffKey) {
     if (this.drawnDiffs[diffKey]) return
-    const levels = this.data.grouped[diffKey]
-    if (!levels || levels.length === 0) {
-      this.drawnDiffs[diffKey] = true
-      return
-    }
+    const group = this.data.grouped[diffKey]
+    if (!group) { this.drawnDiffs[diffKey] = true; return }
+    const list = group.customs.concat(group.officials)
+    if (list.length === 0) { this.drawnDiffs[diffKey] = true; return }
     const dpr = this.dpr
-    // 等 DOM 布局完成后再查 canvas 节点
     wx.nextTick(() => {
       const query = wx.createSelectorQuery().in(this)
-      levels.forEach((lv) => {
+      list.forEach((lv) => {
         query.select('#thumb-' + lv.id).fields({ node: true, size: true })
       })
       query.exec((results) => {
@@ -112,10 +153,8 @@ Page({
           cvs.width = cssW * dpr
           cvs.height = cssH * dpr
           ctx.scale(dpr, dpr)
-          const level = LEVELS.find((l) => l.id === levels[i].id)
-          if (level) {
-            drawLevelThumbnail(ctx, cssW, level, '#3B4A63')
-          }
+          const level = this.allLevelsById[list[i].id]
+          if (level) drawLevelThumbnail(ctx, cssW, level, '#3B4A63')
         }
       })
       this.drawnDiffs[diffKey] = true
@@ -130,6 +169,25 @@ Page({
       ? '/pages/repair/repair?id=' + levelId
       : '/pages/game/game?id=' + levelId
     wx.navigateTo({ url: target })
+  },
+
+  // 长按自定义关卡 —— 弹删除确认
+  onLongPressLevel(e) {
+    const id = e.currentTarget.dataset.id
+    const isCustom = e.currentTarget.dataset.custom
+    if (!isCustom) return
+    wx.vibrateShort({ type: 'medium' })
+    wx.showModal({
+      title: '删除这张图纸？',
+      content: '此操作无法撤销',
+      confirmText: '删除',
+      confirmColor: '#FF5C7A',
+      success: (res) => {
+        if (!res.confirm) return
+        storage.deleteCustomLevel(id)
+        this.rebuild(this.data.mode)
+      },
+    })
   },
 
   onOpenPhoto() {

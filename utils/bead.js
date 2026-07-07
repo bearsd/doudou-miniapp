@@ -66,18 +66,24 @@ function drawBead(ctx, x, y, size, hex, melted) {
   ctx.restore()
 }
 
-// 画一格空槽（目标色淡底 + 中间小圆点提示）
+// 画一格空槽（目标色淡底 + 中央深色小方块提示 "这里放豆子"）
+// 大尺寸走圆角矩形好看；小尺寸走 fillRect（圆角会被 antialias 糊成一团）
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
   // 淡底 —— 用主色 35% 透明
   ctx.fillStyle = hexWithAlpha(hex, 0.35)
   ctx.fillRect(x, y, cellSize, cellSize)
 
-  // 中央深色圆角小方块，暗示 "这里可以放豆子"
+  // 中央深色凹槽
   const inner = cellSize * 0.7
   const off = (cellSize - inner) / 2
   ctx.fillStyle = 'rgba(0,0,0,0.32)'
-  roundRectPath(ctx, x + off, y + off, inner, inner, inner * 0.18)
-  ctx.fill()
+  if (cellSize >= 12) {
+    roundRectPath(ctx, x + off, y + off, inner, inner, inner * 0.18)
+    ctx.fill()
+  } else {
+    // 小尺寸：直角矩形更清晰
+    ctx.fillRect(x + off, y + off, inner, inner)
+  }
 }
 
 module.exports = {

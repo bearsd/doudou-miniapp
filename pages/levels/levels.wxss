@@ -70,6 +70,28 @@
   font-weight: 700;
 }
 
+.panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.section-header {
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+  margin: 8rpx 0 20rpx;
+}
+.section-hint {
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+  margin: 12rpx 0 24rpx;
+  opacity: 0.7;
+}
+
 .grid {
   display: flex;
   flex-wrap: wrap;
@@ -106,6 +128,21 @@
 }
 .done-badge-text {
   color: #0F1420;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 18rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+.custom-badge {
+  position: absolute;
+  top: 12rpx;
+  left: 12rpx;
+  background: var(--color-accent);
+  padding: 4rpx 12rpx;
+  border: 4rpx solid var(--color-outline);
+}
+.custom-badge-text {
+  color: var(--color-accent-ink);
   font-family: Menlo, Consolas, monospace;
   font-size: 18rpx;
   font-weight: 700;

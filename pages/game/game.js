@@ -14,6 +14,7 @@ const {
   emptyFilled, mirrorTargets, floodFillCells,
 } = require('../../core/index.js')
 const { drawBead, drawEmptySlot } = require('../../utils/bead.js')
+const storage = require('../../utils/storage.js')
 
 const MIRROR_LABELS = {
   none: 'MIRROR OFF',
@@ -37,6 +38,11 @@ Page({
     boardCssPx: 300,      // CSS 像素边长
     ironing: false,
     showCompletion: false,
+    // 双指缩放/拖动
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    zoomed: false,        // scale !== 1 || tx/ty !== 0 时为 true，显示 RESET 按钮
   },
 
   // ------- 非响应式实例状态（避免 setData 抖动） -------
@@ -57,6 +63,16 @@ Page({
   // 手势
   lastTouchCell: null,   // "r-c" 去重
   touchActive: false,
+  // 双指缩放
+  gestureMode: 'none',   // 'none' | 'draw' | 'zoom'
+  pinchStartDist: 0,
+  pinchStartScale: 1,
+  pinchStartMid: null,   // {x, y} in viewport coords
+  pinchStartTx: 0,
+  pinchStartTy: 0,
+  // 缩放范围
+  MIN_SCALE: 1,
+  MAX_SCALE: 4,
   // 动画
   animList: [],          // [{fromX, fromY, toX, toY, hex, delay, start, done}]
   animRafId: null,
@@ -65,7 +81,7 @@ Page({
 
   onLoad(query) {
     const levelId = query.id || 'heart-16'
-    const level = getLevelById(levelId)
+    const level = getLevelById(levelId) || storage.getCustomLevelById(levelId)
     if (!level) {
       wx.showToast({ title: '关卡不存在', icon: 'none' })
       wx.navigateBack()
@@ -82,14 +98,13 @@ Page({
     const screen = app.globalData.screen || { width: 375, pixelRatio: 2 }
     this.dpr = screen.pixelRatio || 2
 
-    // 棋盘 CSS 像素：屏幕宽度 - 左右各 20rpx 边距，向下取整为 level.size 的倍数
-    // rpx 到 px 的换算：screenWidth px = 750 rpx
+    // 棋盘尺寸：整块必须能塞进屏幕（宽度 - 两边 20rpx 边距）。
+    // 每格取"能塞下的最大整数像素"，最小 4px 保底（64×64 屏幕小时会到这个值）。
+    // 之前把 minCell 设成 8 结果 64 关卡 8×64=512px 超屏被切掉，教训。
     const marginRpx = 40
     const marginPx = (marginRpx / 750) * screen.width
     const maxPx = screen.width - marginPx * 2
-    // 每格至少 8px，才好点
-    const minCell = 8
-    const cellCssPx = Math.max(minCell, Math.floor(maxPx / level.size))
+    const cellCssPx = Math.max(4, Math.floor(maxPx / level.size))
     const boardCssPx = cellCssPx * level.size
     this.cellCssPx = cellCssPx
     this.boardCssPx = boardCssPx
@@ -230,22 +245,99 @@ Page({
   // ------- 手势 -------
   onTouchStart(e) {
     if (this.data.ironing || this.data.showCompletion) return
+    const touches = e.touches
+    if (touches.length >= 2) {
+      // 双指 —— 进入 zoom 模式
+      this.gestureMode = 'zoom'
+      this.touchActive = false
+      this.lastTouchCell = null
+      const t1 = touches[0], t2 = touches[1]
+      this.pinchStartDist = Math.hypot(
+        (t2.clientX || t2.pageX) - (t1.clientX || t1.pageX),
+        (t2.clientY || t2.pageY) - (t1.clientY || t1.pageY)
+      )
+      this.pinchStartScale = this.data.scale
+      this.pinchStartTx = this.data.tx
+      this.pinchStartTy = this.data.ty
+      this.pinchStartMid = {
+        x: ((t1.clientX || t1.pageX) + (t2.clientX || t2.pageX)) / 2,
+        y: ((t1.clientY || t1.pageY) + (t2.clientY || t2.pageY)) / 2,
+      }
+      return
+    }
+    // 单指 —— 填色模式
+    this.gestureMode = 'draw'
     this.touchActive = true
     this.lastTouchCell = null
-    const t = e.touches[0]
-    this.handleTouchPoint(t.x, t.y)
+    const t = touches[0]
+    const p = this.viewportToCanvas(t.x, t.y)
+    this.handleTouchPoint(p.x, p.y)
   },
 
   onTouchMove(e) {
-    if (!this.touchActive) return
     if (this.data.ironing || this.data.showCompletion) return
-    const t = e.touches[0]
-    this.handleTouchPoint(t.x, t.y)
+    const touches = e.touches
+    if (this.gestureMode === 'zoom' && touches.length >= 2) {
+      const t1 = touches[0], t2 = touches[1]
+      const dist = Math.hypot(
+        (t2.clientX || t2.pageX) - (t1.clientX || t1.pageX),
+        (t2.clientY || t2.pageY) - (t1.clientY || t1.pageY)
+      )
+      if (this.pinchStartDist < 1) return
+      const rawScale = this.pinchStartScale * (dist / this.pinchStartDist)
+      const scale = Math.max(this.MIN_SCALE, Math.min(this.MAX_SCALE, rawScale))
+      // 双指中点也在移动（同时可以平移）
+      const mx = ((t1.clientX || t1.pageX) + (t2.clientX || t2.pageX)) / 2
+      const my = ((t1.clientY || t1.pageY) + (t2.clientY || t2.pageY)) / 2
+      const dx = mx - this.pinchStartMid.x
+      const dy = my - this.pinchStartMid.y
+      // 缩放锚点：起始中点（在 canvas 上的位置固定）+ 平移
+      // 这里做个简化：直接把 dx/dy 加到起始 tx/ty
+      let tx = this.pinchStartTx + dx
+      let ty = this.pinchStartTy + dy
+      // 边界约束：不让棋盘拖出视口
+      const board = this.boardCssPx
+      const maxOff = board * (scale - 1)
+      tx = Math.max(-maxOff, Math.min(0, tx))
+      ty = Math.max(-maxOff, Math.min(0, ty))
+      this.setData({
+        scale,
+        tx,
+        ty,
+        zoomed: scale > 1.01 || tx !== 0 || ty !== 0,
+      })
+      return
+    }
+    if (this.gestureMode === 'draw' && this.touchActive) {
+      const t = touches[0]
+      const p = this.viewportToCanvas(t.x, t.y)
+      this.handleTouchPoint(p.x, p.y)
+    }
   },
 
-  onTouchEnd() {
-    this.touchActive = false
-    this.lastTouchCell = null
+  onTouchEnd(e) {
+    // 双指结束后如果还有一个手指在，不切换为 draw（避免误触）
+    const remaining = (e.touches || []).length
+    if (remaining === 0) {
+      this.gestureMode = 'none'
+      this.touchActive = false
+      this.lastTouchCell = null
+    }
+  },
+
+  onResetZoom() {
+    wx.vibrateShort({ type: 'light' })
+    this.setData({ scale: 1, tx: 0, ty: 0, zoomed: false })
+  },
+
+  // 视口坐标（handler 收到的 x/y）→ canvas 原始坐标
+  // 变换是 translate(tx,ty) scale(s)，逆变换 = (v - t) / s
+  viewportToCanvas(vx, vy) {
+    const s = this.data.scale || 1
+    return {
+      x: (vx - (this.data.tx || 0)) / s,
+      y: (vy - (this.data.ty || 0)) / s,
+    }
   },
 
   // 触点 (cssX, cssY) 相对于 canvas 左上角 → 格 → 尝试填
@@ -475,15 +567,89 @@ Page({
     this.setData({ ironing: true })
     wx.vibrateShort({ type: 'medium' })
     // 保存进度
-    const progress = app.globalData.progress || {}
-    progress[this.data.levelId] = Date.now()
-    app.globalData.progress = progress
-    try { wx.setStorageSync('progress', progress) } catch (e) {}
+    storage.markCompleted(this.data.levelId)
+
+    // 熨烫过程中截屏存作品
+    this.captureArtwork().catch((e) => {
+      console.warn('[game] capture artwork failed', e)
+    })
 
     setTimeout(() => {
       if (this.destroyed) return
       this.setData({ ironing: false, showCompletion: true })
     }, 1500)
+  },
+
+  // 合成 static + beads 到一张临时 canvas → 存本地文件 → 加进 artworks
+  captureArtwork() {
+    return new Promise((resolve, reject) => {
+      const q = wx.createSelectorQuery().in(this)
+      q.select('#cv-capture').fields({ node: true, size: true }).exec((res) => {
+        if (!res[0] || !res[0].node) return reject(new Error('capture canvas 未挂载'))
+        const cvs = res[0].node
+        const cssPx = this.boardCssPx
+        const dpr = this.dpr
+        cvs.width = cssPx * dpr
+        cvs.height = cssPx * dpr
+        const ctx = cvs.getContext('2d')
+        ctx.scale(dpr, dpr)
+
+        // 深色底 —— 匹配 board 视觉
+        ctx.fillStyle = '#3B4A63'
+        ctx.fillRect(0, 0, cssPx, cssPx)
+
+        // 画静态层的空槽（完成时空槽已经全被覆盖，但保底画一次）
+        const cell = this.cellCssPx
+        const grid = this.level.grid
+        const size = this.level.size
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const k = grid[r][c]
+            if (!k) continue
+            const hex = this.paletteByKey[k]
+            drawEmptySlot(ctx, c * cell, r * cell, cell, hex)
+          }
+        }
+        // 画所有已填豆子
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const k = this.filled[r][c]
+            if (!k) continue
+            const beadSize = cell * 0.9
+            const off = (cell - beadSize) / 2
+            drawBead(ctx, c * cell + off, r * cell + off, beadSize, this.paletteByKey[k], true)
+          }
+        }
+
+        // 存文件
+        wx.canvasToTempFilePath({
+          canvas: cvs,
+          fileType: 'png',
+          quality: 1,
+          success: (r2) => {
+            // 存到用户 files 目录，避免 tempFilePath 过期丢图
+            const fs = wx.getFileSystemManager()
+            const targetPath = wx.env.USER_DATA_PATH + '/artwork-' + Date.now() + '.png'
+            try {
+              fs.saveFileSync(r2.tempFilePath, targetPath)
+            } catch (e) {
+              // 如果 saveFileSync 失败仍存 tempFilePath（可能过期，但至少这次能看）
+            }
+            const savedPath = targetPath
+            storage.saveArtwork({
+              id: 'aw-' + Date.now(),
+              uri: savedPath,
+              levelId: this.data.levelId,
+              levelName: this.data.levelName,
+              beadTotal: this.data.total,
+              createdAt: Date.now(),
+            })
+            resolve()
+          },
+          fail: reject,
+        }, this)
+      })
+    })
   },
 
   onRestart() {

@@ -1,11 +1,211 @@
-.ph {
+.root {
   min-height: 100vh;
+  background: var(--color-bg-deep);
+  padding: 40rpx 32rpx calc(env(safe-area-inset-bottom, 0) + 32rpx);
+  box-sizing: border-box;
+}
+
+/* 隐藏离屏工作 canvas */
+.work-canvas {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 128px;
+  height: 128px;
+}
+
+/* 选图态 */
+.pick-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 100rpx;
+}
+.hero-title {
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 48rpx;
+  font-weight: 700;
+  letter-spacing: 8rpx;
+}
+.hero-sub {
+  margin-top: 16rpx;
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+}
+.pick-btn {
+  margin-top: 80rpx;
+  padding: 40rpx 100rpx;
+  background: var(--color-accent);
+  border: 6rpx solid var(--color-outline);
+  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+}
+.pick-btn-text {
+  color: var(--color-accent-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 36rpx;
+  font-weight: 700;
+  letter-spacing: 8rpx;
+}
+.tip {
+  margin-top: 40rpx;
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+}
+
+/* 预览态 */
+.preview-block {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+.row-2 {
+  display: flex;
+  gap: 20rpx;
+}
+.preview-card {
+  flex: 1;
+  background: var(--color-panel);
+  border: 4rpx solid var(--color-outline);
+  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
+  padding: 16rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+}
+.card-label {
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+}
+.preview-img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8rpx;
+}
+.preview-canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.preview-canvas {
+  width: 100%;
+  height: 100%;
+}
+.busy-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-bg-deep);
+}
+.busy-text {
+  color: var(--color-accent);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 24rpx;
+  letter-spacing: 2rpx;
+}
+
+.row-config {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+.row-label {
   color: var(--color-ink-dim);
   font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  width: 100rpx;
+}
+.pill-row {
+  display: flex;
+  gap: 12rpx;
+  flex: 1;
+}
+.pill {
+  flex: 1;
+  padding: 14rpx 0;
+  text-align: center;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel);
+}
+.pill-active {
+  background: var(--color-accent);
+}
+.pill-text {
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+.pill-active .pill-text {
+  color: var(--color-accent-ink);
+}
+
+.switch-row {
+  display: flex;
+  gap: 16rpx;
+}
+.switch-btn {
+  flex: 1;
+  padding: 16rpx 0;
+  text-align: center;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel);
+}
+.switch-btn-on {
+  background: var(--color-success);
+}
+.switch-text {
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+.switch-btn-on .switch-text {
+  color: #0F1420;
+}
+
+.name-input {
+  padding: 20rpx 24rpx;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
   font-size: 26rpx;
-  letter-spacing: 4rpx;
+  letter-spacing: 2rpx;
+}
+
+.action-row {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 8rpx;
+}
+.action-btn {
+  flex: 1;
+  padding: 24rpx 0;
+  text-align: center;
+  border: 4rpx solid var(--color-outline);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+.action-secondary {
+  background: var(--color-panel-hi);
+  color: var(--color-ink);
+}
+.action-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }

@@ -1,17 +1,186 @@
-.ph {
+.root {
   min-height: 100vh;
+  background: var(--color-bg-deep);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 24rpx;
-  background: var(--color-bg-deep);
-  color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
-  font-size: 28rpx;
-  letter-spacing: 4rpx;
+  padding: 0;
+  box-sizing: border-box;
 }
-.tip {
+
+.header {
+  padding: 20rpx 40rpx 12rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.title {
+  color: var(--color-ink);
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.progress {
+  margin-top: 8rpx;
   color: var(--color-ink-dim);
   font-size: 22rpx;
+  letter-spacing: 2rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+
+.toolbar {
+  display: flex;
+  gap: 20rpx;
+  padding: 8rpx 40rpx 20rpx;
+  min-height: 40rpx;
+}
+.tool-btn {
+  padding: 12rpx 24rpx;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel);
+}
+.tool-btn-text {
+  color: var(--color-ink);
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+
+.board-viewport {
+  position: relative;
+  background: var(--color-bg-deep);
+  overflow: hidden;
+}
+.board-wrap {
+  position: relative;
+  background: var(--color-board);
+  border: 4rpx solid var(--color-outline);
+  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.cv {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tray-wrap {
+  margin-top: auto;
+  padding: 32rpx 24rpx calc(env(safe-area-inset-bottom, 0) + 32rpx);
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tray-box {
+  background: #F5EFE4;
+  border: 4rpx solid #3A2E1F;
+  border-radius: 24rpx;
+  padding: 20rpx 24rpx;
+  min-width: 60%;
+  min-height: 100rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6rpx 12rpx rgba(0, 0, 0, 0.35);
+}
+.tray-empty {
+  color: rgba(58, 46, 31, 0.65);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+}
+.tray-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  justify-content: center;
+}
+.tray-cell {
+  padding: 8rpx;
+  border-radius: 12rpx;
+  transition: transform 0.06s ease;
+}
+.tray-cell-active {
+  background: rgba(255, 217, 61, 0.35);
+  transform: translateY(-6rpx);
+}
+.tray-well {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 12rpx;
+  border: 3rpx solid #3A2E1F;
+  box-shadow: inset -4rpx -6rpx 0 rgba(0, 0, 0, 0.35),
+    inset 4rpx 6rpx 0 rgba(255, 255, 255, 0.4);
+}
+
+.tip {
+  margin-top: 20rpx;
+  padding: 0 40rpx;
+  color: var(--color-ink-dim);
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  text-align: center;
+  font-family: Menlo, Consolas, monospace;
+}
+
+.modal-mask {
+  position: fixed;
+  left: 0; top: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 20;
+}
+.modal {
+  width: 560rpx;
+  padding: 60rpx 40rpx 40rpx;
+  background: var(--color-panel);
+  border: 6rpx solid var(--color-outline);
+  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.modal-title {
+  color: var(--color-success);
+  font-size: 48rpx;
+  font-weight: 700;
+  letter-spacing: 10rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.modal-sub {
+  margin-top: 12rpx;
+  color: var(--color-ink-dim);
+  font-size: 24rpx;
+  letter-spacing: 2rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.modal-btns {
+  margin-top: 40rpx;
+  display: flex;
+  gap: 24rpx;
+  width: 100%;
+}
+.modal-btn {
+  flex: 1;
+  padding: 24rpx 0;
+  text-align: center;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel-hi);
+  color: var(--color-ink);
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.modal-btn-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }

@@ -1,1 +1,4 @@
-{ "navigationBarTitleText": "修复模式" }
+{
+  "navigationBarTitleText": "修复模式",
+  "disableScroll": true
+}

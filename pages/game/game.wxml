@@ -21,32 +21,48 @@
     >
       <text class="tool-btn-text">{{bucket ? 'BUCKET ON' : 'BUCKET'}}</text>
     </view>
+    <view
+      wx:if="{{zoomed}}"
+      class="tool-btn"
+      bindtap="onResetZoom"
+      hover-class="none"
+    >
+      <text class="tool-btn-text">RESET</text>
+    </view>
   </view>
 
-  <!-- 棋盘：三层 canvas 叠加 -->
-  <view class="board-wrap" style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;">
-    <canvas
-      type="2d"
-      id="cv-static"
-      class="cv"
-      disable-scroll="{{true}}"
-    ></canvas>
-    <canvas
-      type="2d"
-      id="cv-beads"
-      class="cv"
-      disable-scroll="{{true}}"
-    ></canvas>
-    <canvas
-      type="2d"
-      id="cv-anim"
-      class="cv"
-      disable-scroll="{{true}}"
-      bindtouchstart="onTouchStart"
-      bindtouchmove="onTouchMove"
-      bindtouchend="onTouchEnd"
-      bindtouchcancel="onTouchEnd"
-    ></canvas>
+  <!-- 棋盘视口：外层裁剪 + 承接手势（保持未变换，坐标干净） -->
+  <view
+    class="board-viewport"
+    style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchEnd"
+  >
+    <view
+      class="board-wrap"
+      style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;transform:translate({{tx}}px,{{ty}}px) scale({{scale}});"
+    >
+      <canvas
+        type="2d"
+        id="cv-static"
+        class="cv"
+        disable-scroll="{{true}}"
+      ></canvas>
+      <canvas
+        type="2d"
+        id="cv-beads"
+        class="cv"
+        disable-scroll="{{true}}"
+      ></canvas>
+      <canvas
+        type="2d"
+        id="cv-anim"
+        class="cv"
+        disable-scroll="{{true}}"
+      ></canvas>
+    </view>
   </view>
 
   <!-- 熨烫覆盖层 -->
@@ -77,6 +93,9 @@
     </view>
     <text class="tip">{{tip}}</text>
   </view>
+
+  <!-- 隐藏的截屏 canvas —— 完成时合成 static + beads 存 png -->
+  <canvas type="2d" id="cv-capture" class="capture-canvas"></canvas>
 
   <!-- 完成弹窗 -->
   <view wx:if="{{showCompletion}}" class="modal-mask" bindtap="noop">
