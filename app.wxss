@@ -1,40 +1,67 @@
-/* app.wxss —— 全局样式（等价于 doudou-app 的 pixelTheme） */
+/* app.wxss —— 萌系主题 */
 page {
-  background-color: #0F142A;
-  color: #F5F7FF;
+  background-color: #FFF3F0;   /* 奶油粉底 */
+  color: #4A3A5E;               /* 深紫墨字 */
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
-  --color-bg: #1B2140;
-  --color-bg-deep: #0F142A;
-  --color-panel: #2B3560;
-  --color-panel-hi: #3E4A85;
-  --color-ink: #F5F7FF;
-  --color-ink-dim: #A8B2D8;
-  --color-accent: #FFD93D;
-  --color-accent-ink: #1B2140;
-  --color-danger: #FF5C7A;
-  --color-success: #6BCB77;
-  --color-outline: #0B0E22;
-  --color-board: #3B4A63;
-  --color-board-edge: #141B2E;
+
+  /* ---------- 色板 ---------- */
+
+  /* 背景层 —— 温暖 pastel */
+  --color-bg-deep: #FFF3F0;    /* 底 —— 奶油粉 */
+  --color-bg: #FFEDF3;         /* 次底 —— 樱花粉 */
+  --color-panel: #FFFFFF;      /* 卡片白底 */
+  --color-panel-hi: #FFF9E8;   /* 亮卡片（奶油黄） */
+  --color-panel-alt: #F5E9FF;  /* 淡紫卡片 */
+
+  /* 文字 */
+  --color-ink: #4A3A5E;        /* 主文字 —— 深紫 */
+  --color-ink-dim: #A090B8;    /* 次文字 —— 淡紫 */
+  --color-ink-soft: #C8B8DC;   /* 更淡的辅助 */
+
+  /* 主色调 */
+  --color-accent: #FF9EC3;     /* 主色 —— 少女粉 */
+  --color-accent-ink: #FFFFFF; /* 主色上的字 */
+  --color-accent-2: #FFC77D;   /* 副色 —— 奶橘 */
+  --color-mint: #A8E6C9;       /* 薄荷绿 */
+  --color-sky: #A6D8FF;        /* 晴空蓝 */
+  --color-lavender: #C8A8FF;   /* 淡紫 */
+
+  --color-danger: #FF6B9D;     /* 警告 —— 桃粉 */
+  --color-success: #6BCB8E;    /* 成功 —— 薄荷 */
+
+  /* 边框（不再是黑色硬边，用深紫柔化） */
+  --color-outline: #4A3A5E;
+  --color-outline-soft: rgba(74, 58, 94, 0.15);  /* 轻边框 */
+
+  /* 棋盘背景 */
+  --color-board: #FFF9E8;      /* 米黄棋盘（比白色不刺眼） */
+  --color-board-edge: #4A3A5E;
 }
 
 .font-mono {
-  font-family: Menlo, Consolas, 'Courier New', monospace;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  font-weight: 700;
 }
 
-/* 硬阴影（8-bit 像素风） */
-.shadow-hard {
-  box-shadow: 4rpx 6rpx 0 0 #0B0E22;
+/* 柔和的落地阴影（不再是硬边像素阴影） */
+.shadow-soft {
+  box-shadow: 0 8rpx 24rpx rgba(255, 158, 195, 0.25),
+              0 3rpx 8rpx rgba(74, 58, 94, 0.08);
+}
+
+.shadow-card {
+  box-shadow: 0 6rpx 20rpx rgba(200, 168, 220, 0.28),
+              0 2rpx 6rpx rgba(74, 58, 94, 0.05);
 }
 
 .border-outline {
-  border: 3rpx solid #0B0E22;
+  border: 3rpx solid var(--color-outline-soft);
 }
 
 /* 通用按压反馈 */
 .pressable {
-  transition: transform 0.05s ease;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 .pressable:active {
-  transform: translate(4rpx, 4rpx);
+  transform: translateY(2rpx) scale(0.98);
 }

@@ -1,6 +1,8 @@
 .root {
   min-height: 100vh;
-  background: var(--color-bg-deep);
+  background:
+    radial-gradient(1000rpx 600rpx at 90% 0%, rgba(200, 168, 220, 0.3), transparent 60%),
+    var(--color-bg-deep);
   padding: 32rpx;
   box-sizing: border-box;
 }
@@ -13,19 +15,17 @@
   gap: 20rpx;
 }
 .empty-icon {
-  font-size: 100rpx;
-  color: var(--color-panel-hi);
+  font-size: 120rpx;
+  color: var(--color-ink-soft);
 }
 .empty-text {
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
   font-size: 32rpx;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 6rpx;
 }
 .empty-sub {
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 22rpx;
   letter-spacing: 2rpx;
 }
@@ -38,33 +38,33 @@
 .card {
   width: calc(50% - 12rpx);
   background: var(--color-panel);
-  border: 6rpx solid var(--color-outline);
-  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  border-radius: 32rpx;
   padding: 20rpx;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8rpx;
+  box-shadow: 0 6rpx 20rpx rgba(200, 168, 220, 0.22),
+              0 2rpx 6rpx rgba(74, 58, 94, 0.05);
 }
 .thumb {
   width: 100%;
   aspect-ratio: 1;
-  background: #3B4A63;
+  background: var(--color-board);
+  border-radius: 20rpx;
 }
 .card-name {
   margin-top: 8rpx;
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
   font-size: 26rpx;
-  font-weight: 700;
-  letter-spacing: 3rpx;
+  font-weight: 800;
+  letter-spacing: 2rpx;
 }
 .card-meta {
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 20rpx;
-  letter-spacing: 2rpx;
+  letter-spacing: 1rpx;
 }
 
 /* 大图预览 */
@@ -74,7 +74,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(74, 58, 94, 0.75);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -84,8 +84,8 @@
   width: 640rpx;
   padding: 32rpx;
   background: var(--color-panel);
-  border: 6rpx solid var(--color-outline);
-  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  border-radius: 40rpx;
+  box-shadow: 0 20rpx 60rpx rgba(74, 58, 94, 0.4);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -94,13 +94,13 @@
 .preview-img {
   width: 100%;
   aspect-ratio: 1;
-  background: #3B4A63;
+  background: var(--color-board);
+  border-radius: 24rpx;
 }
 .preview-title {
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
   font-size: 32rpx;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 4rpx;
   margin-top: 8rpx;
 }
@@ -116,30 +116,27 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12rpx 16rpx;
+  padding: 12rpx 20rpx;
   background: var(--color-panel-hi);
-  border: 3rpx solid var(--color-outline);
+  border-radius: 16rpx;
   min-width: 88rpx;
 }
 .stat-num {
   color: var(--color-accent);
-  font-family: Menlo, Consolas, monospace;
   font-size: 26rpx;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 1rpx;
 }
 .stat-label {
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 18rpx;
   letter-spacing: 2rpx;
   margin-top: 2rpx;
 }
 .preview-sub {
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 22rpx;
-  letter-spacing: 2rpx;
+  letter-spacing: 1rpx;
 }
 .preview-actions {
   margin-top: 12rpx;
@@ -151,21 +148,20 @@
   flex: 1;
   padding: 20rpx 0;
   text-align: center;
-  border: 4rpx solid var(--color-outline);
+  border-radius: 999rpx;
   background: var(--color-panel-hi);
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
   font-size: 24rpx;
   font-weight: 700;
-  letter-spacing: 3rpx;
+  letter-spacing: 2rpx;
 }
 .pv-btn-danger {
   background: var(--color-danger);
+  color: #FFFFFF;
 }
 .pv-close {
   margin-top: 8rpx;
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 22rpx;
   letter-spacing: 4rpx;
   padding: 12rpx 40rpx;

@@ -660,8 +660,8 @@ Page({
         const ctx = cvs.getContext('2d')
         ctx.scale(dpr, dpr)
 
-        // 深色底 —— 匹配 board 视觉
-        ctx.fillStyle = '#3B4A63'
+        // 米黄底 —— 匹配新主题的 board 视觉
+        ctx.fillStyle = '#FFF9E8'
         ctx.fillRect(0, 0, cssPx, cssPx)
 
         // 画静态层的空槽（完成时空槽已经全被覆盖，但保底画一次）

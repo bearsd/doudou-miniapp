@@ -8,11 +8,11 @@
     "pages/repair/repair"
   ],
   "window": {
-    "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#0F142A",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#FFF3F0",
     "navigationBarTitleText": "拼豆大师 Pro",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#0F142A"
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FFF3F0"
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",

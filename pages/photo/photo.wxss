@@ -1,11 +1,12 @@
 .root {
   min-height: 100vh;
-  background: var(--color-bg-deep);
+  background:
+    radial-gradient(1000rpx 600rpx at 10% 0%, rgba(255, 199, 125, 0.3), transparent 60%),
+    var(--color-bg-deep);
   padding: 40rpx 32rpx calc(env(safe-area-inset-bottom, 0) + 32rpx);
   box-sizing: border-box;
 }
 
-/* 隐藏离屏工作 canvas */
 .work-canvas {
   position: fixed;
   left: -9999px;
@@ -14,7 +15,6 @@
   height: 128px;
 }
 
-/* 选图态 */
 .pick-block {
   display: flex;
   flex-direction: column;
@@ -23,41 +23,36 @@
 }
 .hero-title {
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
   font-size: 48rpx;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 8rpx;
 }
 .hero-sub {
   margin-top: 16rpx;
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
-  font-size: 22rpx;
+  font-size: 24rpx;
   letter-spacing: 2rpx;
 }
 .pick-btn {
   margin-top: 80rpx;
   padding: 40rpx 100rpx;
-  background: var(--color-accent);
-  border: 6rpx solid var(--color-outline);
-  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  background: linear-gradient(135deg, #FF9EC3 0%, #FFC77D 100%);
+  border-radius: 999rpx;
+  box-shadow: 0 12rpx 30rpx rgba(255, 158, 195, 0.4);
 }
 .pick-btn-text {
-  color: var(--color-accent-ink);
-  font-family: Menlo, Consolas, monospace;
+  color: #FFFFFF;
   font-size: 36rpx;
-  font-weight: 700;
-  letter-spacing: 8rpx;
+  font-weight: 800;
+  letter-spacing: 6rpx;
 }
 .tip {
   margin-top: 40rpx;
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 22rpx;
   letter-spacing: 2rpx;
 }
 
-/* 预览态 */
 .preview-block {
   display: flex;
   flex-direction: column;
@@ -70,29 +65,30 @@
 .preview-card {
   flex: 1;
   background: var(--color-panel);
-  border: 4rpx solid var(--color-outline);
-  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
+  border-radius: 24rpx;
   padding: 16rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8rpx;
+  box-shadow: 0 6rpx 20rpx rgba(200, 168, 220, 0.22);
 }
 .card-label {
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 20rpx;
   letter-spacing: 2rpx;
 }
 .preview-img {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 8rpx;
+  border-radius: 16rpx;
 }
 .preview-canvas-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
+  border-radius: 16rpx;
+  overflow: hidden;
 }
 .preview-canvas {
   width: 100%;
@@ -101,14 +97,14 @@
 .busy-mask {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(74, 58, 94, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 16rpx;
 }
 .busy-text {
-  color: var(--color-accent);
-  font-family: Menlo, Consolas, monospace;
+  color: #FFFFFF;
   font-size: 24rpx;
   letter-spacing: 2rpx;
 }
@@ -120,29 +116,32 @@
 }
 .row-label {
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 22rpx;
   letter-spacing: 2rpx;
   width: 100rpx;
+  font-weight: 700;
 }
 .pill-row {
   display: flex;
   gap: 12rpx;
   flex: 1;
+  padding: 6rpx;
+  background: var(--color-panel);
+  border-radius: 999rpx;
 }
 .pill {
   flex: 1;
   padding: 14rpx 0;
   text-align: center;
-  border: 4rpx solid var(--color-outline);
-  background: var(--color-panel);
+  border-radius: 999rpx;
+  background: transparent;
 }
 .pill-active {
   background: var(--color-accent);
+  box-shadow: 0 2rpx 8rpx rgba(255, 158, 195, 0.35);
 }
 .pill-text {
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 22rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
@@ -157,31 +156,29 @@
 }
 .switch-btn {
   flex: 1;
-  padding: 16rpx 0;
+  padding: 20rpx 0;
   text-align: center;
-  border: 4rpx solid var(--color-outline);
+  border-radius: 20rpx;
   background: var(--color-panel);
 }
 .switch-btn-on {
-  background: var(--color-success);
+  background: var(--color-mint);
 }
 .switch-text {
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
 }
 .switch-btn-on .switch-text {
-  color: #0F1420;
+  color: #1E5B3D;
 }
 
 .name-input {
   padding: 20rpx 24rpx;
-  border: 4rpx solid var(--color-outline);
+  border-radius: 20rpx;
   background: var(--color-panel);
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
   font-size: 26rpx;
   letter-spacing: 2rpx;
 }
@@ -195,17 +192,17 @@
   flex: 1;
   padding: 24rpx 0;
   text-align: center;
-  border: 4rpx solid var(--color-outline);
-  font-family: Menlo, Consolas, monospace;
+  border-radius: 999rpx;
   font-size: 26rpx;
   font-weight: 700;
-  letter-spacing: 3rpx;
+  letter-spacing: 2rpx;
 }
 .action-secondary {
-  background: var(--color-panel-hi);
+  background: var(--color-panel);
   color: var(--color-ink);
 }
 .action-primary {
   background: var(--color-accent);
   color: var(--color-accent-ink);
+  box-shadow: 0 4rpx 12rpx rgba(255, 158, 195, 0.35);
 }

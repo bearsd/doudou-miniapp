@@ -1,6 +1,8 @@
 .root {
   min-height: 100vh;
-  background: var(--color-bg-deep);
+  background:
+    radial-gradient(1000rpx 600rpx at 10% 0%, rgba(200, 168, 220, 0.3), transparent 60%),
+    var(--color-bg-deep);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -18,54 +20,56 @@
 .title {
   color: var(--color-ink);
   font-size: 32rpx;
-  font-weight: 700;
-  letter-spacing: 6rpx;
-  font-family: Menlo, Consolas, monospace;
+  font-weight: 800;
+  letter-spacing: 4rpx;
 }
 .progress {
   margin-top: 8rpx;
-  color: var(--color-ink-dim);
+  padding: 6rpx 20rpx;
+  background: var(--color-panel);
+  color: var(--color-accent);
   font-size: 22rpx;
   letter-spacing: 2rpx;
-  font-family: Menlo, Consolas, monospace;
+  font-weight: 700;
+  border-radius: 999rpx;
+  box-shadow: 0 2rpx 6rpx rgba(200, 168, 220, 0.2);
 }
 
 /* 工具栏 */
 .toolbar {
   display: flex;
-  gap: 20rpx;
+  gap: 16rpx;
   padding: 8rpx 40rpx 20rpx;
 }
 .tool-btn {
-  padding: 12rpx 24rpx;
-  border: 4rpx solid var(--color-outline);
+  padding: 12rpx 28rpx;
+  border-radius: 999rpx;
   background: var(--color-panel);
+  box-shadow: 0 2rpx 6rpx rgba(200, 168, 220, 0.2);
 }
 .tool-btn-active {
   background: var(--color-accent);
+  box-shadow: 0 4rpx 12rpx rgba(255, 158, 195, 0.35);
 }
 .tool-btn-text {
   color: var(--color-ink-dim);
   font-size: 22rpx;
   font-weight: 700;
-  letter-spacing: 3rpx;
-  font-family: Menlo, Consolas, monospace;
+  letter-spacing: 2rpx;
 }
 .tool-btn-active .tool-btn-text {
   color: var(--color-accent-ink);
 }
 
-/* 视口：负责裁剪 + 边框装饰（outline 画在内边不占布局，触摸坐标才准） */
+/* 视口 + 内层 */
 .board-viewport {
   position: relative;
-  background: var(--color-bg-deep);
+  background: var(--color-board);
   overflow: hidden;
-  outline: 4rpx solid var(--color-outline);
-  outline-offset: -4rpx;
-  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
+  border-radius: 24rpx;
+  box-shadow: 0 10rpx 30rpx rgba(200, 168, 220, 0.3),
+              0 3rpx 8rpx rgba(74, 58, 94, 0.08);
 }
-/* 内层：只做 transform 缩放/平移，无 border 无 shadow，跟 viewport 严格重合，
-   保证 canvas.left=0 == viewport.left=0 == touch 坐标原点 */
 .board-wrap {
   position: relative;
   background: var(--color-board);
@@ -80,7 +84,7 @@
   height: 100%;
   display: block;
 }
-/* 隐藏的截屏 canvas —— 放屏幕外，画完就存图 */
+/* 隐藏的截屏 canvas */
 .capture-canvas {
   position: fixed;
   left: -9999px;
@@ -89,7 +93,7 @@
   height: 320px;
 }
 
-/* 熨烫标签 —— 顶部小徽章，不遮棋盘 */
+/* 熨烫顶部小徽章 */
 .iron-overlay {
   position: fixed;
   left: 0;
@@ -102,18 +106,17 @@
   z-index: 10;
 }
 .iron-text {
-  padding: 12rpx 32rpx;
-  background: rgba(255, 217, 61, 0.95);
-  color: var(--color-accent-ink);
-  font-size: 28rpx;
-  font-weight: 700;
-  letter-spacing: 8rpx;
-  font-family: Menlo, Consolas, monospace;
-  border: 3rpx solid var(--color-outline);
-  box-shadow: 4rpx 6rpx 0 0 var(--color-outline);
+  padding: 14rpx 36rpx;
+  background: var(--color-accent);
+  color: #FFFFFF;
+  font-size: 26rpx;
+  font-weight: 800;
+  letter-spacing: 6rpx;
+  border-radius: 999rpx;
+  box-shadow: 0 6rpx 16rpx rgba(255, 158, 195, 0.45);
 }
 
-/* 底部托盘 */
+/* 底部托盘 —— 木色改成奶白圆角，更清爽 */
 .tray-wrap {
   margin-top: auto;
   padding: 32rpx 24rpx calc(env(safe-area-inset-bottom, 0) + 32rpx);
@@ -124,70 +127,79 @@
   align-items: center;
 }
 .tray-box {
-  background: #F5EFE4;
-  border: 4rpx solid #3A2E1F;
-  border-radius: 24rpx;
-  padding: 20rpx 20rpx 16rpx;
+  background: var(--color-panel);
+  border-radius: 32rpx;
+  padding: 20rpx 24rpx 16rpx;
   max-width: 100%;
-  box-shadow: 0 6rpx 12rpx rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8rpx 24rpx rgba(200, 168, 220, 0.25),
+              0 2rpx 6rpx rgba(74, 58, 94, 0.06);
 }
 .tray-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
-  row-gap: 16rpx;
+  gap: 8rpx;
+  row-gap: 12rpx;
   justify-content: center;
 }
+
+.tray-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+  row-gap: 12rpx;
+  justify-content: center;
+}
+
 .tray-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4rpx;
-  padding: 8rpx;
-  min-width: 80rpx;
-  border-radius: 12rpx;
-  transition: transform 0.06s ease;
+  padding: 8rpx 4rpx;
+  min-width: 84rpx;
+  border-radius: 16rpx;
+  transition: transform 0.08s ease, background-color 0.08s ease;
 }
 .tray-cell-active {
-  background: rgba(255, 217, 61, 0.35);
-  transform: translateY(-6rpx);
+  background: rgba(255, 158, 195, 0.2);
+  transform: translateY(-8rpx) scale(1.05);
 }
 .tray-cell-empty {
-  opacity: 0.35;
+  opacity: 0.3;
 }
 .tray-well {
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 12rpx;
-  border: 3rpx solid #3A2E1F;
-  box-shadow: inset -4rpx -6rpx 0 rgba(0, 0, 0, 0.35),
-    inset 4rpx 6rpx 0 rgba(255, 255, 255, 0.4);
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 40%;
+  box-shadow: inset -3rpx -4rpx 0 rgba(0, 0, 0, 0.22),
+    inset 3rpx 4rpx 0 rgba(255, 255, 255, 0.55),
+    0 3rpx 6rpx rgba(74, 58, 94, 0.15);
 }
 .tray-code {
-  color: #3A2E1F;
+  color: var(--color-ink-dim);
   font-size: 18rpx;
   font-weight: 700;
   letter-spacing: 1rpx;
-  font-family: Menlo, Consolas, monospace;
 }
 .tray-cell-active .tray-code {
-  color: #B5811C;
+  color: var(--color-accent);
 }
 .tray-remaining {
-  color: rgba(58, 46, 31, 0.6);
+  color: var(--color-ink-soft);
   font-size: 18rpx;
   font-weight: 700;
-  font-family: Menlo, Consolas, monospace;
 }
 
 .tip {
-  margin-top: 20rpx;
-  padding: 0 40rpx;
+  margin-top: 24rpx;
+  padding: 8rpx 24rpx;
+  background: var(--color-panel);
   color: var(--color-ink-dim);
   font-size: 22rpx;
   letter-spacing: 2rpx;
   text-align: center;
-  font-family: Menlo, Consolas, monospace;
+  border-radius: 999rpx;
+  box-shadow: 0 2rpx 6rpx rgba(200, 168, 220, 0.18);
 }
 
 /* 完成弹窗 */
@@ -197,18 +209,18 @@
   top: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(74, 58, 94, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 20;
 }
 .modal {
-  width: 560rpx;
+  width: 600rpx;
   padding: 60rpx 40rpx 40rpx;
   background: var(--color-panel);
-  border: 6rpx solid var(--color-outline);
-  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  border-radius: 40rpx;
+  box-shadow: 0 20rpx 60rpx rgba(74, 58, 94, 0.4);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -216,53 +228,54 @@
 .modal-title {
   color: var(--color-accent);
   font-size: 56rpx;
-  font-weight: 700;
-  letter-spacing: 10rpx;
-  font-family: Menlo, Consolas, monospace;
+  font-weight: 800;
+  letter-spacing: 8rpx;
 }
 .modal-sub {
   margin-top: 12rpx;
   color: var(--color-ink-dim);
   font-size: 24rpx;
   letter-spacing: 2rpx;
-  font-family: Menlo, Consolas, monospace;
 }
 .modal-stats {
-  margin-top: 12rpx;
+  margin-top: 16rpx;
+  padding: 10rpx 24rpx;
+  background: var(--color-panel-hi);
   color: var(--color-accent);
-  font-size: 26rpx;
+  font-size: 24rpx;
   letter-spacing: 3rpx;
-  font-family: Menlo, Consolas, monospace;
   font-weight: 700;
+  border-radius: 999rpx;
 }
 .modal-btns {
   margin-top: 40rpx;
   display: flex;
-  gap: 24rpx;
+  gap: 16rpx;
   width: 100%;
 }
 .modal-btn {
   flex: 1;
   padding: 24rpx 0;
   text-align: center;
-  border: 4rpx solid var(--color-outline);
+  border-radius: 999rpx;
   background: var(--color-panel-hi);
   color: var(--color-ink);
   font-size: 26rpx;
   font-weight: 700;
-  letter-spacing: 3rpx;
-  font-family: Menlo, Consolas, monospace;
+  letter-spacing: 2rpx;
+  box-shadow: 0 2rpx 6rpx rgba(200, 168, 220, 0.2);
 }
 .modal-btn-primary {
   background: var(--color-accent);
   color: var(--color-accent-ink);
+  box-shadow: 0 4rpx 12rpx rgba(255, 158, 195, 0.35);
 }
 .modal-btn-share {
   background: var(--color-success);
-  color: #0F1420;
+  color: #FFFFFF;
   line-height: normal;
-  border-radius: 0;
   padding: 24rpx 0;
+  box-shadow: 0 4rpx 12rpx rgba(107, 203, 142, 0.35);
 }
 .modal-btn-share::after {
   border: none;

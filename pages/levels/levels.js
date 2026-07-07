@@ -154,7 +154,7 @@ Page({
           cvs.height = cssH * dpr
           ctx.scale(dpr, dpr)
           const level = this.allLevelsById[list[i].id]
-          if (level) drawLevelThumbnail(ctx, cssW, level, '#3B4A63')
+          if (level) drawLevelThumbnail(ctx, cssW, level, '#FFF9E8')
         }
       })
       this.drawnDiffs[diffKey] = true

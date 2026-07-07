@@ -1,9 +1,10 @@
-// utils/bead.js —— 豆子绘制（canvas 版）
-// 从 doudou-app/src/game/HamaBead.tsx 的风格移植：
-//   - 外圈暗边（-70 shade）
-//   - 主色圆角矩形（内缩 8%）
-//   - 45° 白色高光菱形
-// 一颗豆子 = 3 条 draw 指令，比 RN 版少 2 层，性能友好。
+// utils/bead.js —— 豆子绘制（萌系版）
+//
+// 新画法要点：
+//   - 豆子外圈更柔和的暗边（-40 而非 -70）
+//   - 主色+高光更明亮，圆角更圆
+//   - 中央十字型高光（真实拼豆珠子中心有小圆孔）
+//   - 空槽用主色淡底 + 中央虚线圆环，看起来像"空的凹槽"
 
 function shade(hex, amt) {
   const r = Math.max(0, Math.min(255, parseInt(hex.slice(1, 3), 16) + amt))
@@ -35,55 +36,77 @@ function roundRectPath(ctx, x, y, w, h, r) {
 }
 
 // 画一颗豆子。x/y 是左上角；size 是边长；hex 是主色。
-// melted=true 时用融固定后的暗色调（豆子熨烫过的效果）
+// melted=true 时是熨烫过的暗色调
 function drawBead(ctx, x, y, size, hex, melted) {
   if (!hex) return
-  const radius = size * 0.25
-  const darkEdge = shade(hex, melted ? -30 : -70)
-  const diamond = size * (melted ? 0.36 : 0.44)
+  const radius = size * 0.35   // 更圆的圆角
+  const shadowSize = size * 0.05
+  const darkEdge = shade(hex, melted ? -25 : -40)
+  const highlight = shade(hex, 60)
+
+  // 底部软阴影（营造浮起感）
+  if (!melted && size >= 6) {
+    ctx.fillStyle = 'rgba(74, 58, 94, 0.18)'
+    roundRectPath(ctx, x + shadowSize, y + shadowSize * 1.5, size, size, radius)
+    ctx.fill()
+  }
 
   // 外圈暗边
   ctx.fillStyle = darkEdge
   roundRectPath(ctx, x, y, size, size, radius)
   ctx.fill()
 
-  // 主色内圈（内缩 8%）
-  const inX = x + size * 0.08
-  const inY = y + size * 0.08
-  const inSize = size * 0.84
+  // 主色内圈（内缩 6%）
+  const inX = x + size * 0.06
+  const inY = y + size * 0.06
+  const inSize = size * 0.88
   ctx.fillStyle = hex
-  roundRectPath(ctx, inX, inY, inSize, inSize, radius * 0.85)
+  roundRectPath(ctx, inX, inY, inSize, inSize, radius * 0.9)
   ctx.fill()
 
-  // 45° 高光菱形
-  const cx = x + size / 2
-  const cy = y + size / 2
-  ctx.save()
-  ctx.translate(cx, cy)
-  ctx.rotate(Math.PI / 4)
-  ctx.fillStyle = melted ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.55)'
-  ctx.fillRect(-diamond / 2, -diamond / 2, diamond, diamond)
-  ctx.restore()
+  // 高光：左上方一小片明亮渐变
+  if (size >= 8) {
+    const hlSize = size * 0.42
+    const hlX = x + size * 0.15
+    const hlY = y + size * 0.15
+    const grad = ctx.createLinearGradient(hlX, hlY, hlX + hlSize, hlY + hlSize)
+    grad.addColorStop(0, hexWithAlpha('#FFFFFF', melted ? 0.35 : 0.7))
+    grad.addColorStop(1, hexWithAlpha(highlight, 0))
+    ctx.fillStyle = grad
+    roundRectPath(ctx, hlX, hlY, hlSize, hlSize, hlSize * 0.5)
+    ctx.fill()
+  }
+
+  // 中央小孔（真实拼豆珠子中间有孔）
+  if (size >= 12) {
+    const holeSize = size * 0.18
+    const holeX = x + (size - holeSize) / 2
+    const holeY = y + (size - holeSize) / 2
+    ctx.fillStyle = melted ? shade(hex, -50) : shade(hex, -30)
+    ctx.beginPath()
+    ctx.arc(holeX + holeSize / 2, holeY + holeSize / 2, holeSize / 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
 }
 
-// 画一格空槽（目标色淡底 + 中央深色小方块提示 "这里放豆子"）
-// 大尺寸走圆角矩形好看；小尺寸走 fillRect（圆角会被 antialias 糊成一团）
+// 画一格空槽 —— 主色淡底 + 中央虚线圆点/环
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
-  // 淡底 —— 用主色 35% 透明
-  ctx.fillStyle = hexWithAlpha(hex, 0.35)
-  ctx.fillRect(x, y, cellSize, cellSize)
+  // 主色淡底
+  ctx.fillStyle = hexWithAlpha(hex, 0.22)
+  const pad = Math.max(0.5, cellSize * 0.06)
+  roundRectPath(ctx, x + pad, y + pad, cellSize - pad * 2, cellSize - pad * 2, cellSize * 0.28)
+  ctx.fill()
 
-  // 中央深色凹槽
-  const inner = cellSize * 0.7
-  const off = (cellSize - inner) / 2
-  ctx.fillStyle = 'rgba(0,0,0,0.32)'
-  if (cellSize >= 12) {
-    roundRectPath(ctx, x + off, y + off, inner, inner, inner * 0.18)
-    ctx.fill()
-  } else {
-    // 小尺寸：直角矩形更清晰
-    ctx.fillRect(x + off, y + off, inner, inner)
-  }
+  if (cellSize < 8) return
+
+  // 中央深色小圆点（不再是硬方块，圆润）
+  const dotSize = cellSize * 0.28
+  const cx = x + cellSize / 2
+  const cy = y + cellSize / 2
+  ctx.fillStyle = hexWithAlpha(hex, 0.55)
+  ctx.beginPath()
+  ctx.arc(cx, cy, dotSize / 2, 0, Math.PI * 2)
+  ctx.fill()
 }
 
 module.exports = {

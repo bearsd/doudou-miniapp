@@ -1,29 +1,36 @@
 .root {
   min-height: 100vh;
-  background: var(--color-bg-deep);
-  padding: 24rpx 40rpx 60rpx;
+  background:
+    radial-gradient(1000rpx 600rpx at 90% 0%, rgba(200, 168, 220, 0.35), transparent 60%),
+    var(--color-bg-deep);
+  padding: 24rpx 32rpx 60rpx;
   box-sizing: border-box;
 }
 
+/* 难度切换 pill */
 .diff-row {
   display: flex;
-  gap: 16rpx;
+  gap: 12rpx;
   margin-bottom: 32rpx;
+  background: var(--color-panel);
+  padding: 8rpx;
+  border-radius: 999rpx;
+  box-shadow: 0 4rpx 12rpx rgba(200, 168, 220, 0.2);
 }
 .diff-pill {
   flex: 1;
-  padding: 20rpx 0;
-  border: 4rpx solid var(--color-outline);
-  background: var(--color-panel);
+  padding: 18rpx 0;
   text-align: center;
+  border-radius: 999rpx;
+  transition: background-color 0.15s ease, transform 0.08s ease;
 }
 .diff-pill-active {
   background: var(--color-accent);
+  box-shadow: 0 4rpx 12rpx rgba(255, 158, 195, 0.4);
 }
 .diff-pill-text {
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
 }
@@ -31,19 +38,28 @@
   color: var(--color-accent-ink);
 }
 
+/* 照片入口卡 */
 .photo-cta {
   display: flex;
   align-items: center;
   gap: 24rpx;
   padding: 32rpx;
   margin-bottom: 32rpx;
-  background: var(--color-accent);
-  border: 6rpx solid var(--color-outline);
-  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  background: linear-gradient(135deg, #FF9EC3 0%, #FFC77D 100%);
+  border-radius: 32rpx;
+  box-shadow: 0 12rpx 30rpx rgba(255, 158, 195, 0.35),
+              0 3rpx 8rpx rgba(255, 158, 195, 0.2);
 }
 .photo-cta-icon {
   font-size: 56rpx;
-  color: var(--color-accent-ink);
+  color: #FFFFFF;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .photo-cta-body {
   flex: 1;
@@ -51,23 +67,21 @@
   flex-direction: column;
 }
 .photo-cta-title {
-  color: var(--color-accent-ink);
-  font-family: Menlo, Consolas, monospace;
-  font-size: 30rpx;
-  font-weight: 700;
-  letter-spacing: 6rpx;
+  color: #FFFFFF;
+  font-size: 32rpx;
+  font-weight: 800;
+  letter-spacing: 4rpx;
 }
 .photo-cta-sub {
-  color: rgba(27, 33, 64, 0.75);
-  font-family: Menlo, Consolas, monospace;
+  color: rgba(255, 255, 255, 0.9);
   font-size: 22rpx;
-  letter-spacing: 2rpx;
+  letter-spacing: 1rpx;
   margin-top: 4rpx;
 }
 .photo-cta-arrow {
-  color: var(--color-accent-ink);
-  font-size: 56rpx;
-  font-weight: 700;
+  color: #FFFFFF;
+  font-size: 42rpx;
+  font-weight: 500;
 }
 
 .panel {
@@ -77,19 +91,26 @@
 
 .section-header {
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
-  font-size: 26rpx;
-  font-weight: 700;
-  letter-spacing: 6rpx;
-  margin: 8rpx 0 20rpx;
+  font-size: 28rpx;
+  font-weight: 800;
+  letter-spacing: 4rpx;
+  margin: 12rpx 0 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.section-header::before {
+  content: '';
+  width: 8rpx;
+  height: 28rpx;
+  background: var(--color-accent);
+  border-radius: 999rpx;
 }
 .section-hint {
-  color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
+  color: var(--color-ink-soft);
   font-size: 20rpx;
-  letter-spacing: 2rpx;
+  letter-spacing: 1rpx;
   margin: 12rpx 0 24rpx;
-  opacity: 0.7;
 }
 
 .grid {
@@ -100,18 +121,21 @@
 .card {
   width: calc(50% - 12rpx);
   background: var(--color-panel);
-  border: 6rpx solid var(--color-outline);
-  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  border-radius: 32rpx;
   padding: 24rpx;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
+  box-shadow: 0 6rpx 20rpx rgba(200, 168, 220, 0.22),
+              0 2rpx 6rpx rgba(74, 58, 94, 0.05);
 }
 .thumb-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
+  border-radius: 20rpx;
+  overflow: hidden;
 }
 .thumb-canvas {
   width: 100%;
@@ -123,12 +147,12 @@
   top: 12rpx;
   right: 12rpx;
   background: var(--color-success);
-  padding: 4rpx 12rpx;
-  border: 4rpx solid var(--color-outline);
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+  box-shadow: 0 2rpx 6rpx rgba(107, 203, 142, 0.4);
 }
 .done-badge-text {
-  color: #0F1420;
-  font-family: Menlo, Consolas, monospace;
+  color: #FFFFFF;
   font-size: 18rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
@@ -138,12 +162,12 @@
   top: 12rpx;
   left: 12rpx;
   background: var(--color-accent);
-  padding: 4rpx 12rpx;
-  border: 4rpx solid var(--color-outline);
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+  box-shadow: 0 2rpx 6rpx rgba(255, 158, 195, 0.4);
 }
 .custom-badge-text {
-  color: var(--color-accent-ink);
-  font-family: Menlo, Consolas, monospace;
+  color: #FFFFFF;
   font-size: 18rpx;
   font-weight: 700;
   letter-spacing: 2rpx;
@@ -152,17 +176,15 @@
 .card-name {
   margin-top: 20rpx;
   color: var(--color-ink);
-  font-family: Menlo, Consolas, monospace;
   font-size: 28rpx;
-  font-weight: 700;
-  letter-spacing: 4rpx;
+  font-weight: 800;
+  letter-spacing: 2rpx;
 }
 .card-meta {
   margin-top: 6rpx;
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 22rpx;
-  letter-spacing: 2rpx;
+  letter-spacing: 1rpx;
 }
 
 .empty {
@@ -170,7 +192,6 @@
   text-align: center;
   padding: 80rpx 0;
   color: var(--color-ink-dim);
-  font-family: Menlo, Consolas, monospace;
   font-size: 26rpx;
   letter-spacing: 2rpx;
 }
