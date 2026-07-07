@@ -55,12 +55,13 @@
   position: relative;
   background: var(--color-bg-deep);
   overflow: hidden;
+  outline: 4rpx solid var(--color-outline);
+  outline-offset: -4rpx;
+  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
 }
 .board-wrap {
   position: relative;
   background: var(--color-board);
-  border: 4rpx solid var(--color-outline);
-  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
   transform-origin: 0 0;
   will-change: transform;
 }

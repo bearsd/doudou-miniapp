@@ -30,7 +30,25 @@
     <view class="preview-box" catch:tap="noop">
       <image class="preview-img" src="{{preview.uri}}" mode="aspectFit" show-menu-by-longpress></image>
       <text class="preview-title">{{preview.levelName}}</text>
-      <text class="preview-sub">{{preview.beadTotal}} 颗 · {{preview.dateText}}</text>
+      <view class="preview-stats">
+        <view class="stat-item">
+          <text class="stat-num">{{preview.beadTotal}}</text>
+          <text class="stat-label">颗豆</text>
+        </view>
+        <view wx:if="{{preview.levelSize}}" class="stat-item">
+          <text class="stat-num">{{preview.levelSize}}²</text>
+          <text class="stat-label">网格</text>
+        </view>
+        <view wx:if="{{preview.steps}}" class="stat-item">
+          <text class="stat-num">{{preview.steps}}</text>
+          <text class="stat-label">步</text>
+        </view>
+        <view wx:if="{{preview.elapsedText}}" class="stat-item">
+          <text class="stat-num">{{preview.elapsedText}}</text>
+          <text class="stat-label">耗时</text>
+        </view>
+      </view>
+      <text class="preview-sub">{{preview.dateText}} 完成</text>
       <view class="preview-actions">
         <view class="pv-btn" bindtap="onShareImage" hover-class="none">
           <text>分享</text>

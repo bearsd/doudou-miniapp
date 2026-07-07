@@ -1,9 +1,18 @@
 const storage = require('../../utils/storage.js')
 
+function formatDuration(ms) {
+  if (!ms || ms <= 0) return ''
+  const s = Math.floor(ms / 1000)
+  const m = Math.floor(s / 60)
+  const ss = s % 60
+  if (m > 0) return m + ' 分 ' + ss + ' 秒'
+  return ss + ' 秒'
+}
+
 Page({
   data: {
     artworks: [],
-    preview: null,   // { uri, levelName, beadTotal, createdAt } | null
+    preview: null,   // { uri, levelName, beadTotal, createdAt, steps, elapsedMs, ... } | null
   },
 
   onShow() {
@@ -14,6 +23,7 @@ Page({
     const list = storage.listArtworks().map((a) => ({
       ...a,
       dateText: this.formatDate(a.createdAt),
+      elapsedText: formatDuration(a.elapsedMs),
     }))
     this.setData({ artworks: list })
   },

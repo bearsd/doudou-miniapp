@@ -582,6 +582,8 @@ Page({
   onCompleted() {
     const elapsedMs = Date.now() - this.startTime
     const statsText = this.stepCount + ' 步 · ' + formatDuration(elapsedMs)
+    this.completedElapsedMs = elapsedMs
+    this.completedSteps = this.stepCount
     this.setData({ ironing: true, statsText })
     wx.vibrateShort({ type: 'medium' })
     audio.play('complete')
@@ -589,13 +591,16 @@ Page({
     storage.markCompleted(this.data.levelId)
 
     // 熨烫扫光动画（大约 1.8s）→ 完成后再截屏 → 显示完成弹窗
+    // 用 finally 保证不论截屏成不成功，弹窗一定会弹出来
     this.runIronScan(1800, () => {
       if (this.destroyed) return
-      this.captureArtwork().catch((e) => {
-        console.warn('[game] capture artwork failed', e)
-      }).then(() => {
+      const finish = () => {
         if (this.destroyed) return
         this.setData({ ironing: false, showCompletion: true })
+      }
+      this.captureArtwork().then(finish, (e) => {
+        console.warn('[game] capture artwork failed', e)
+        finish()
       })
     })
   },
@@ -702,7 +707,10 @@ Page({
               uri: savedPath,
               levelId: this.data.levelId,
               levelName: this.data.levelName,
+              levelSize: this.level.size,
               beadTotal: this.data.total,
+              steps: this.completedSteps || 0,
+              elapsedMs: this.completedElapsedMs || 0,
               createdAt: Date.now(),
             })
             resolve()

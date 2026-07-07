@@ -55,18 +55,20 @@
   color: var(--color-accent-ink);
 }
 
-/* 视口：负责裁剪，不缩放 */
+/* 视口：负责裁剪 + 边框装饰（outline 画在内边不占布局，触摸坐标才准） */
 .board-viewport {
   position: relative;
   background: var(--color-bg-deep);
   overflow: hidden;
+  outline: 4rpx solid var(--color-outline);
+  outline-offset: -4rpx;
+  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
 }
-/* 内层：负责 transform 缩放/平移 */
+/* 内层：只做 transform 缩放/平移，无 border 无 shadow，跟 viewport 严格重合，
+   保证 canvas.left=0 == viewport.left=0 == touch 坐标原点 */
 .board-wrap {
   position: relative;
   background: var(--color-board);
-  border: 4rpx solid var(--color-outline);
-  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
   transform-origin: 0 0;
   will-change: transform;
 }
