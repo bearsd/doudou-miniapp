@@ -82,4 +82,25 @@ Page({
   },
 
   noop() {},
+
+  onShareAppMessage() {
+    const p = this.data.preview
+    if (p) {
+      return {
+        title: '我拼了幅"' + p.levelName + '"，共 ' + p.beadTotal + ' 颗豆',
+        path: '/pages/gallery/gallery',
+        imageUrl: p.uri,
+      }
+    }
+    return {
+      title: '拼豆大师 · 我的作品',
+      path: '/pages/gallery/gallery',
+    }
+  },
+  onShareTimeline() {
+    return {
+      title: '拼豆大师 · 我的作品',
+      query: '',
+    }
+  },
 })

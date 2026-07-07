@@ -194,4 +194,17 @@ Page({
     wx.vibrateShort({ type: 'light' })
     wx.navigateTo({ url: '/pages/photo/photo' })
   },
+
+  onShareAppMessage() {
+    return {
+      title: this.data.mode === 'repair' ? '拼豆修复模式 · 一起来复原' : '拼豆大师 · 关卡库',
+      path: '/pages/levels/levels?mode=' + this.data.mode,
+    }
+  },
+  onShareTimeline() {
+    return {
+      title: '拼豆大师 · 关卡库',
+      query: 'mode=' + this.data.mode,
+    }
+  },
 })

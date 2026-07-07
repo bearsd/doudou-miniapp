@@ -14,9 +14,18 @@ const {
 } = require('../../core/index.js')
 const { drawBead, drawEmptySlot, hexWithAlpha } = require('../../utils/bead.js')
 const storage = require('../../utils/storage.js')
+const audio = require('../../utils/audio.js')
 
 const TRAY_SLOT_COUNT = 24
 const MAX_HISTORY = 20
+
+function formatDuration(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const m = Math.floor(s / 60)
+  const ss = s % 60
+  if (m > 0) return m + ' 分 ' + ss + ' 秒'
+  return ss + ' 秒'
+}
 
 function cloneBoard(board) {
   return board.map((row) => row.map((cell) => ({
@@ -101,6 +110,7 @@ Page({
     showCompletion: false,
     canUndo: false,
     scale: 1, tx: 0, ty: 0, zoomed: false,
+    statsText: '',
   },
 
   level: null,
@@ -150,6 +160,10 @@ Page({
 
     const total = totalTargets(this.board)
     const locked = countLocked(this.board)
+
+    // 步数 / 计时
+    this.stepCount = 0
+    this.startTime = Date.now()
 
     this.setData({
       levelId,
@@ -289,6 +303,8 @@ Page({
 
   onRestart() {
     this.history = []
+    this.stepCount = 0
+    this.startTime = Date.now()
     const st = buildScrambledState(this.level, 0)
     this.board = st.board
     const slots = new Array(TRAY_SLOT_COUNT).fill(null)
@@ -302,6 +318,7 @@ Page({
       showCompletion: false,
       scale: 1, tx: 0, ty: 0, zoomed: false,
       tip: '点错位豆选中一片同色 · 锁定豆不响应',
+      statsText: '',
     })
     this.drawStatic()
     this.drawAllBeads()
@@ -431,6 +448,8 @@ Page({
       }
       const normalized = normalizeSlots(nextSlots)
       wx.vibrateShort({ type: 'light' })
+      audio.play('pop')
+      this.stepCount++
       for (const [tr, tc] of changed) this.paintCellBead(tr, tc)
       this.setData({
         slots: normalized,
@@ -480,6 +499,8 @@ Page({
         changed.push([br, bc], [tr, tc])
       }
       wx.vibrateShort({ type: 'light' })
+      audio.play('pop')
+      this.stepCount++
       for (const [rr, cc] of changed) this.paintCellBead(rr, cc)
       this.setData({
         locked: countLocked(this.board),
@@ -518,7 +539,10 @@ Page({
 
     // 空槽
     if (!slot) {
-      if (!sel || sel.kind !== 'board') return
+      if (!sel || sel.kind !== 'board') {
+        this.flashTip('先点棋盘上一颗错位豆')
+        return
+      }
       // 把选中的棋盘豆一批扔进托盘
       const emptyCount = this.data.slots.filter((s) => s === null).length
       if (emptyCount === 0) { this.flashTip('托盘满了'); return }
@@ -546,6 +570,8 @@ Page({
       }
       const normalized = normalizeSlots(nextSlots)
       wx.vibrateShort({ type: 'light' })
+      audio.play('pop')
+      this.stepCount++
       for (const [rr, cc] of changed) this.paintCellBead(rr, cc)
       this.setData({
         slots: normalized,
@@ -588,15 +614,19 @@ Page({
   checkCompletion() {
     if (this.data.locked >= this.data.total && this.data.total > 0) {
       wx.vibrateShort({ type: 'medium' })
+      audio.play('complete')
+      const elapsedMs = Date.now() - this.startTime
+      const statsText = this.stepCount + ' 步 · ' + formatDuration(elapsedMs)
       storage.markCompleted(this.data.levelId || (this.level && this.level.id))
       setTimeout(() => {
         if (this.destroyed) return
-        this.setData({ showCompletion: true })
+        this.setData({ showCompletion: true, statsText })
       }, 400)
     }
   },
 
   flashTip(text) {
+    audio.play('error')
     this.setData({ tip: text })
     setTimeout(() => {
       if (this.destroyed) return
@@ -605,5 +635,19 @@ Page({
   },
 
   onExit() { wx.navigateBack() },
+
+  onShareAppMessage() {
+    return {
+      title: '来修复这关：' + this.data.levelName + ' · ' + this.data.total + ' 颗豆归位',
+      path: '/pages/repair/repair?id=' + this.data.levelId,
+    }
+  },
+  onShareTimeline() {
+    return {
+      title: '拼豆修复模式 · ' + this.data.levelName,
+      query: 'id=' + this.data.levelId,
+    }
+  },
+
   noop() {},
 })

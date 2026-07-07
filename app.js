@@ -1,4 +1,6 @@
 // app.js —— 小程序全局入口
+const audio = require('./utils/audio.js')
+
 App({
   globalData: {
     // 关卡完成进度：{ [levelId]: completedAt }
@@ -30,5 +32,8 @@ App({
     } catch (e) {
       console.warn('[app] restore storage failed', e)
     }
+
+    // 预初始化音效池
+    audio.initAudio()
   },
 })

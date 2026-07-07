@@ -75,15 +75,16 @@
 
 .tray-wrap {
   margin-top: auto;
-  padding: 20rpx 20rpx calc(env(safe-area-inset-bottom, 0) + 24rpx);
+  padding: 16rpx 16rpx calc(env(safe-area-inset-bottom, 0) + 20rpx);
   width: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
 }
 .tray-header {
-  margin-bottom: 12rpx;
+  margin-bottom: 10rpx;
+  text-align: center;
 }
 .tray-label {
   color: var(--color-ink-dim);
@@ -93,24 +94,27 @@
   font-weight: 700;
 }
 
-/* 24 槽固定网格 —— 每行 12 个，共 2 行 */
+/* 24 槽固定网格 —— 12 列 × 2 行，宽度自适应容器 */
 .slot-grid {
   display: grid;
-  grid-template-columns: repeat(12, 52rpx);
-  gap: 8rpx;
-  padding: 12rpx 16rpx;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6rpx;
+  padding: 12rpx;
+  width: 100%;
+  box-sizing: border-box;
   background: var(--color-panel);
   border: 3rpx solid var(--color-outline);
 }
 .slot {
-  width: 52rpx;
-  height: 52rpx;
+  width: 100%;
+  aspect-ratio: 1;
   border: 2rpx solid var(--color-outline);
   background: var(--color-bg-deep);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.08s ease;
+  position: relative;
+  transition: transform 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
 }
 .slot-empty {
   background: var(--color-bg-deep);
@@ -118,14 +122,26 @@
 .slot-selected {
   background: var(--color-accent);
   border-color: var(--color-accent-ink);
+  border-width: 3rpx;
+  transform: translateY(-6rpx) scale(1.08);
+  box-shadow:
+    0 0 0 3rpx var(--color-accent),
+    0 6rpx 12rpx rgba(255, 217, 61, 0.6),
+    inset 0 0 8rpx rgba(255, 255, 255, 0.7);
+  z-index: 2;
 }
 .slot-bead {
-  width: 36rpx;
-  height: 36rpx;
+  width: 70%;
+  height: 70%;
   border-radius: 8rpx;
   border: 2rpx solid rgba(0, 0, 0, 0.45);
   box-shadow: inset -3rpx -4rpx 0 rgba(0, 0, 0, 0.35),
     inset 3rpx 4rpx 0 rgba(255, 255, 255, 0.4);
+  transition: transform 0.08s ease;
+}
+.slot-selected .slot-bead {
+  transform: scale(1.1);
+  border-color: rgba(0, 0, 0, 0.7);
 }
 
 .tip {
@@ -169,6 +185,14 @@
   letter-spacing: 2rpx;
   font-family: Menlo, Consolas, monospace;
 }
+.modal-stats {
+  margin-top: 12rpx;
+  color: var(--color-accent);
+  font-size: 26rpx;
+  letter-spacing: 3rpx;
+  font-family: Menlo, Consolas, monospace;
+  font-weight: 700;
+}
 .modal-btns {
   margin-top: 40rpx;
   display: flex;
@@ -190,4 +214,14 @@
 .modal-btn-primary {
   background: var(--color-accent);
   color: var(--color-accent-ink);
+}
+.modal-btn-share {
+  background: var(--color-success);
+  color: #0F1420;
+  line-height: normal;
+  border-radius: 0;
+  padding: 24rpx 0;
+}
+.modal-btn-share::after {
+  border: none;
 }

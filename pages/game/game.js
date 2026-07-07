@@ -15,12 +15,21 @@ const {
 } = require('../../core/index.js')
 const { drawBead, drawEmptySlot } = require('../../utils/bead.js')
 const storage = require('../../utils/storage.js')
+const audio = require('../../utils/audio.js')
 
 const MIRROR_LABELS = {
   none: 'MIRROR OFF',
   horizontal: 'MIRROR ⇔',
   vertical: 'MIRROR ⇕',
   both: 'MIRROR ✚',
+}
+
+function formatDuration(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const m = Math.floor(s / 60)
+  const ss = s % 60
+  if (m > 0) return m + ' 分 ' + ss + ' 秒'
+  return ss + ' 秒'
 }
 
 Page({
@@ -38,6 +47,7 @@ Page({
     boardCssPx: 300,      // CSS 像素边长
     ironing: false,
     showCompletion: false,
+    statsText: '',
     // 双指缩放/拖动
     scale: 1,
     tx: 0,
@@ -110,6 +120,10 @@ Page({
     this.boardCssPx = boardCssPx
 
     const totalTarget = Object.values(this.targetCounts).reduce((a, b) => a + b, 0)
+
+    // 步数 / 计时
+    this.stepCount = 0
+    this.startTime = Date.now()
 
     this.setData({
       levelId,
@@ -412,6 +426,8 @@ Page({
     }
 
     wx.vibrateShort({ type: 'light' })
+    audio.play('pop')
+    this.stepCount++
 
     // 3) 更新托盘余量 + 进度
     const newPlaced = Object.values(this.placedCounts).reduce((a, b) => a + b, 0)
@@ -564,20 +580,65 @@ Page({
 
   // ------- 完成 -------
   onCompleted() {
-    this.setData({ ironing: true })
+    const elapsedMs = Date.now() - this.startTime
+    const statsText = this.stepCount + ' 步 · ' + formatDuration(elapsedMs)
+    this.setData({ ironing: true, statsText })
     wx.vibrateShort({ type: 'medium' })
+    audio.play('complete')
     // 保存进度
     storage.markCompleted(this.data.levelId)
 
-    // 熨烫过程中截屏存作品
-    this.captureArtwork().catch((e) => {
-      console.warn('[game] capture artwork failed', e)
-    })
-
-    setTimeout(() => {
+    // 熨烫扫光动画（大约 1.8s）→ 完成后再截屏 → 显示完成弹窗
+    this.runIronScan(1800, () => {
       if (this.destroyed) return
-      this.setData({ ironing: false, showCompletion: true })
-    }, 1500)
+      this.captureArtwork().catch((e) => {
+        console.warn('[game] capture artwork failed', e)
+      }).then(() => {
+        if (this.destroyed) return
+        this.setData({ ironing: false, showCompletion: true })
+      })
+    })
+  },
+
+  // 熨烫扫光：在 anim 层画一条自上而下扫过的暖黄色光带
+  runIronScan(durationMs, onDone) {
+    const ctx = this.ctxAnim
+    if (!ctx) { onDone && onDone(); return }
+    const cvs = this.animCanvas
+    const boardPx = this.boardCssPx
+    const bandHeight = boardPx * 0.18
+    const start = Date.now()
+    const cssPx = boardPx
+
+    const loop = () => {
+      if (this.destroyed) return
+      const t = Date.now() - start
+      const p = Math.min(1, t / durationMs)
+      ctx.clearRect(0, 0, cssPx, cssPx)
+      // 光带位置：从棋盘上方 (- bandHeight) 到底部 (cssPx)
+      const centerY = -bandHeight / 2 + p * (cssPx + bandHeight)
+      const topY = centerY - bandHeight / 2
+      const botY = centerY + bandHeight / 2
+      const grad = ctx.createLinearGradient(0, topY, 0, botY)
+      grad.addColorStop(0.0, 'rgba(255,220,120,0)')
+      grad.addColorStop(0.35, 'rgba(255,240,180,0.75)')
+      grad.addColorStop(0.5, 'rgba(255,255,220,0.95)')
+      grad.addColorStop(0.65, 'rgba(255,240,180,0.75)')
+      grad.addColorStop(1.0, 'rgba(255,220,120,0)')
+      ctx.fillStyle = grad
+      ctx.fillRect(0, topY, cssPx, bandHeight)
+      // 底部一条暖橘色发光线，加强"高温"感
+      ctx.fillStyle = 'rgba(255,180,80,0.85)'
+      ctx.fillRect(0, centerY - 1, cssPx, 2)
+
+      if (p < 1) {
+        cvs.requestAnimationFrame(loop)
+      } else {
+        ctx.clearRect(0, 0, cssPx, cssPx)
+        onDone && onDone()
+      }
+    }
+    cvs.requestAnimationFrame(loop)
   },
 
   // 合成 static + beads 到一张临时 canvas → 存本地文件 → 加进 artworks
@@ -660,16 +721,37 @@ Page({
     this.animList.length = 0
     if (this.ctxAnim) this.ctxAnim.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
     this.redrawBeadsLayer()
+    // 重置步数/时间
+    this.stepCount = 0
+    this.startTime = Date.now()
     this.setData({
       placed: 0,
       showCompletion: false,
       colors: this.buildColorsData(),
       tip: this.buildTip(this.data.activeKey, this.data.mirror, this.data.bucket),
+      statsText: '',
     })
   },
 
   onExit() {
     wx.navigateBack()
+  },
+
+  onShareAppMessage() {
+    // 完成后最新一幅作品作为分享封面
+    const last = storage.listArtworks()[0]
+    const imageUrl = last && last.levelId === this.data.levelId ? last.uri : undefined
+    return {
+      title: '来拼这关：' + this.data.levelName + ' · ' + this.data.total + ' 颗豆',
+      path: '/pages/game/game?id=' + this.data.levelId,
+      imageUrl,
+    }
+  },
+  onShareTimeline() {
+    return {
+      title: '拼豆大师 · ' + this.data.levelName,
+      query: 'id=' + this.data.levelId,
+    }
   },
 
   noop() {},

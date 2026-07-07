@@ -102,12 +102,16 @@
     <view class="modal">
       <text class="modal-title">完成 !</text>
       <text class="modal-sub">共 {{total}} 颗豆子</text>
+      <text wx:if="{{statsText}}" class="modal-stats">{{statsText}}</text>
       <view class="modal-btns">
         <view class="modal-btn" bindtap="onRestart" hover-class="none">
           <text>再拼一次</text>
         </view>
+        <button class="modal-btn modal-btn-share" open-type="share" hover-class="none">
+          <text>分享</text>
+        </button>
         <view class="modal-btn modal-btn-primary" bindtap="onExit" hover-class="none">
-          <text>返回关卡</text>
+          <text>返回</text>
         </view>
       </view>
     </view>

@@ -34,4 +34,17 @@ Page({
     wx.vibrateShort({ type: 'light' })
     wx.navigateTo({ url: '/pages/gallery/gallery' })
   },
+
+  onShareAppMessage() {
+    return {
+      title: '拼豆大师 · 手指烫豆成画',
+      path: '/pages/home/home',
+    }
+  },
+  onShareTimeline() {
+    return {
+      title: '拼豆大师 · 照片一键像素化',
+      query: '',
+    }
+  },
 })
