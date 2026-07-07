@@ -1,0 +1,96 @@
+<view class="root">
+  <!-- 顶部标题栏：关卡名 + 进度 -->
+  <view class="header">
+    <text class="title">{{levelName}}</text>
+    <text class="progress">{{placed}} / {{total}}</text>
+  </view>
+
+  <!-- 工具栏 -->
+  <view class="toolbar">
+    <view
+      class="tool-btn {{mirror !== 'none' ? 'tool-btn-active' : ''}}"
+      bindtap="onCycleMirror"
+      hover-class="none"
+    >
+      <text class="tool-btn-text">{{mirrorLabel}}</text>
+    </view>
+    <view
+      class="tool-btn {{bucket ? 'tool-btn-active' : ''}}"
+      bindtap="onToggleBucket"
+      hover-class="none"
+    >
+      <text class="tool-btn-text">{{bucket ? 'BUCKET ON' : 'BUCKET'}}</text>
+    </view>
+  </view>
+
+  <!-- 棋盘：三层 canvas 叠加 -->
+  <view class="board-wrap" style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;">
+    <canvas
+      type="2d"
+      id="cv-static"
+      class="cv"
+      disable-scroll="{{true}}"
+    ></canvas>
+    <canvas
+      type="2d"
+      id="cv-beads"
+      class="cv"
+      disable-scroll="{{true}}"
+    ></canvas>
+    <canvas
+      type="2d"
+      id="cv-anim"
+      class="cv"
+      disable-scroll="{{true}}"
+      bindtouchstart="onTouchStart"
+      bindtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+      bindtouchcancel="onTouchEnd"
+    ></canvas>
+  </view>
+
+  <!-- 熨烫覆盖层 -->
+  <view wx:if="{{ironing}}" class="iron-overlay">
+    <text class="iron-text">熨烫中…</text>
+  </view>
+
+  <!-- 底部托盘 -->
+  <view class="tray-wrap">
+    <view class="tray-box">
+      <view class="tray-row">
+        <view
+          wx:for="{{colors}}"
+          wx:key="key"
+          class="tray-cell {{activeKey === item.key ? 'tray-cell-active' : ''}} {{item.remaining <= 0 ? 'tray-cell-empty' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onSelectColor"
+          hover-class="none"
+        >
+          <view
+            class="tray-well"
+            style="background-color:{{item.hex}};"
+          ></view>
+          <text class="tray-code">{{item.code}}</text>
+          <text class="tray-remaining">×{{item.remaining}}</text>
+        </view>
+      </view>
+    </view>
+    <text class="tip">{{tip}}</text>
+  </view>
+
+  <!-- 完成弹窗 -->
+  <view wx:if="{{showCompletion}}" class="modal-mask" bindtap="noop">
+    <view class="modal">
+      <text class="modal-title">完成 !</text>
+      <text class="modal-sub">共 {{total}} 颗豆子</text>
+      <view class="modal-btns">
+        <view class="modal-btn" bindtap="onRestart" hover-class="none">
+          <text>再拼一次</text>
+        </view>
+        <view class="modal-btn modal-btn-primary" bindtap="onExit" hover-class="none">
+          <text>返回关卡</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

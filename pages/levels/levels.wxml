@@ -1,0 +1,61 @@
+<view class="root">
+  <!-- 难度切换 -->
+  <view class="diff-row">
+    <view
+      wx:for="{{difficulties}}"
+      wx:key="key"
+      class="diff-pill {{difficulty === item.key ? 'diff-pill-active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onSelectDifficulty"
+    >
+      <text class="diff-pill-text">{{item.label}}</text>
+    </view>
+  </view>
+
+  <!-- 照片转拼豆入口（只在 low + fill 模式显示） -->
+  <view
+    wx:if="{{showPhotoCta && difficulty === 'low'}}"
+    class="photo-cta pressable"
+    bindtap="onOpenPhoto"
+    hover-class="none"
+  >
+    <text class="photo-cta-icon">◐</text>
+    <view class="photo-cta-body">
+      <text class="photo-cta-title">照片转拼豆</text>
+      <text class="photo-cta-sub">拍一张 / 选一张，一键变像素图纸</text>
+    </view>
+    <text class="photo-cta-arrow">›</text>
+  </view>
+
+  <!-- 三档面板：只显示当前的 -->
+  <block wx:for="{{difficulties}}" wx:for-item="diff" wx:key="key">
+    <view wx:if="{{difficulty === diff.key}}" class="grid">
+      <view
+        wx:for="{{grouped[diff.key]}}"
+        wx:for-item="lv"
+        wx:key="id"
+        class="card pressable"
+        data-id="{{lv.id}}"
+        bindtap="onOpenLevel"
+        hover-class="none"
+      >
+        <view class="thumb-wrap">
+          <canvas
+            type="2d"
+            id="thumb-{{lv.id}}"
+            class="thumb-canvas"
+          ></canvas>
+          <view wx:if="{{lv.done}}" class="done-badge">
+            <text class="done-badge-text">已完成</text>
+          </view>
+        </view>
+        <text class="card-name">{{lv.name}}</text>
+        <text class="card-meta">{{lv.size}}×{{lv.size}} · {{lv.total}} 颗</text>
+      </view>
+
+      <view wx:if="{{grouped[diff.key].length === 0}}" class="empty">
+        这个难度还没有关卡
+      </view>
+    </view>
+  </block>
+</view>

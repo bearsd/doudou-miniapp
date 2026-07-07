@@ -1,0 +1,20 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/levels/levels",
+    "pages/game/game",
+    "pages/photo/photo",
+    "pages/gallery/gallery",
+    "pages/repair/repair"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#0F142A",
+    "navigationBarTitleText": "拼豆大师 Pro",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0F142A"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

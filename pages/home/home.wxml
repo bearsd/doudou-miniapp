@@ -1,0 +1,47 @@
+<view class="root">
+  <view class="hero">
+    <view class="badge"><text class="badge-text">PRO</text></view>
+    <text class="brand">拼豆大师</text>
+    <text class="tagline">照片一键像素化 · 手指烫豆成画</text>
+  </view>
+
+  <view class="menu">
+    <view class="card card-primary pressable" bindtap="goPhoto" hover-class="none">
+      <text class="card-icon">◐</text>
+      <view class="card-body">
+        <text class="card-title-dark">照片转拼豆</text>
+        <text class="card-sub-dark">拍一张、选一张，秒变像素图纸</text>
+      </view>
+      <text class="card-arrow-dark">›</text>
+    </view>
+
+    <view class="card card-secondary pressable" bindtap="goLevels" hover-class="none">
+      <text class="card-icon-light">▦</text>
+      <view class="card-body">
+        <text class="card-title">关卡库</text>
+        <text class="card-sub">已完成 {{doneCount}} / {{totalCount}}</text>
+      </view>
+      <text class="card-arrow">›</text>
+    </view>
+
+    <view class="card card-secondary pressable" bindtap="goRepair" hover-class="none">
+      <text class="card-icon-light">◈</text>
+      <view class="card-body">
+        <text class="card-title">修复模式</text>
+        <text class="card-sub">豆子被打乱了，把它们复原</text>
+      </view>
+      <text class="card-arrow">›</text>
+    </view>
+
+    <view class="card card-secondary pressable" bindtap="goGallery" hover-class="none">
+      <text class="card-icon-light">◇</text>
+      <view class="card-body">
+        <text class="card-title">我的作品</text>
+        <text class="card-sub">{{artworkCount}} 幅已收藏</text>
+      </view>
+      <text class="card-arrow">›</text>
+    </view>
+  </view>
+
+  <text class="footer">v1.0 · doudou-miniapp</text>
+</view>

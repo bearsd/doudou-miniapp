@@ -1,0 +1,232 @@
+.root {
+  min-height: 100vh;
+  background: var(--color-bg-deep);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* 顶部标题 */
+.header {
+  padding: 20rpx 40rpx 12rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.title {
+  color: var(--color-ink);
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.progress {
+  margin-top: 8rpx;
+  color: var(--color-ink-dim);
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+
+/* 工具栏 */
+.toolbar {
+  display: flex;
+  gap: 20rpx;
+  padding: 8rpx 40rpx 20rpx;
+}
+.tool-btn {
+  padding: 12rpx 24rpx;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel);
+}
+.tool-btn-active {
+  background: var(--color-accent);
+}
+.tool-btn-text {
+  color: var(--color-ink-dim);
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.tool-btn-active .tool-btn-text {
+  color: var(--color-accent-ink);
+}
+
+/* 三层 canvas 叠加 */
+.board-wrap {
+  position: relative;
+  background: var(--color-board);
+  border: 4rpx solid var(--color-outline);
+  box-shadow: 6rpx 8rpx 0 0 var(--color-outline);
+  overflow: hidden;
+}
+.cv {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 熨烫遮罩 */
+.iron-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 200, 100, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+}
+.iron-text {
+  color: var(--color-accent);
+  font-size: 60rpx;
+  font-weight: 700;
+  letter-spacing: 12rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+
+/* 底部托盘 */
+.tray-wrap {
+  margin-top: auto;
+  padding: 32rpx 24rpx calc(env(safe-area-inset-bottom, 0) + 32rpx);
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tray-box {
+  background: #F5EFE4;
+  border: 4rpx solid #3A2E1F;
+  border-radius: 24rpx;
+  padding: 20rpx 20rpx 16rpx;
+  max-width: 100%;
+  box-shadow: 0 6rpx 12rpx rgba(0, 0, 0, 0.35);
+}
+.tray-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  row-gap: 16rpx;
+  justify-content: center;
+}
+.tray-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4rpx;
+  padding: 8rpx;
+  min-width: 80rpx;
+  border-radius: 12rpx;
+  transition: transform 0.06s ease;
+}
+.tray-cell-active {
+  background: rgba(255, 217, 61, 0.35);
+  transform: translateY(-6rpx);
+}
+.tray-cell-empty {
+  opacity: 0.35;
+}
+.tray-well {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 12rpx;
+  border: 3rpx solid #3A2E1F;
+  box-shadow: inset -4rpx -6rpx 0 rgba(0, 0, 0, 0.35),
+    inset 4rpx 6rpx 0 rgba(255, 255, 255, 0.4);
+}
+.tray-code {
+  color: #3A2E1F;
+  font-size: 18rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.tray-cell-active .tray-code {
+  color: #B5811C;
+}
+.tray-remaining {
+  color: rgba(58, 46, 31, 0.6);
+  font-size: 18rpx;
+  font-weight: 700;
+  font-family: Menlo, Consolas, monospace;
+}
+
+.tip {
+  margin-top: 20rpx;
+  padding: 0 40rpx;
+  color: var(--color-ink-dim);
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  text-align: center;
+  font-family: Menlo, Consolas, monospace;
+}
+
+/* 完成弹窗 */
+.modal-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+.modal {
+  width: 560rpx;
+  padding: 60rpx 40rpx 40rpx;
+  background: var(--color-panel);
+  border: 6rpx solid var(--color-outline);
+  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.modal-title {
+  color: var(--color-accent);
+  font-size: 56rpx;
+  font-weight: 700;
+  letter-spacing: 10rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.modal-sub {
+  margin-top: 12rpx;
+  color: var(--color-ink-dim);
+  font-size: 24rpx;
+  letter-spacing: 2rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.modal-btns {
+  margin-top: 40rpx;
+  display: flex;
+  gap: 24rpx;
+  width: 100%;
+}
+.modal-btn {
+  flex: 1;
+  padding: 24rpx 0;
+  text-align: center;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel-hi);
+  color: var(--color-ink);
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.modal-btn-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}

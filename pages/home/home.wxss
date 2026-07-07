@@ -1,0 +1,134 @@
+.root {
+  min-height: 100vh;
+  background: var(--color-bg-deep);
+  display: flex;
+  flex-direction: column;
+  padding: 0 40rpx;
+  box-sizing: border-box;
+}
+
+.hero {
+  padding: 60rpx 0 60rpx;
+  text-align: center;
+}
+.badge {
+  display: inline-block;
+  padding: 8rpx 20rpx;
+  background: var(--color-accent);
+  border: 3rpx solid var(--color-outline);
+  margin-bottom: 28rpx;
+}
+.badge-text {
+  color: var(--color-accent-ink);
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.brand {
+  display: block;
+  color: var(--color-ink);
+  font-size: 80rpx;
+  font-weight: 700;
+  letter-spacing: 16rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.tagline {
+  display: block;
+  margin-top: 20rpx;
+  color: var(--color-ink-dim);
+  font-size: 24rpx;
+  letter-spacing: 4rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 36rpx;
+  border: 6rpx solid var(--color-outline);
+  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+}
+.card-primary {
+  background: var(--color-accent);
+}
+.card-secondary {
+  background: var(--color-panel);
+}
+.card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-icon {
+  font-size: 60rpx;
+  color: var(--color-accent-ink);
+  width: 60rpx;
+  text-align: center;
+}
+.card-icon-light {
+  font-size: 56rpx;
+  color: var(--color-ink);
+  width: 60rpx;
+  text-align: center;
+}
+
+.card-title-dark {
+  color: var(--color-accent-ink);
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.card-sub-dark {
+  color: rgba(27, 33, 64, 0.75);
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  margin-top: 6rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+
+.card-title {
+  color: var(--color-ink);
+  font-size: 32rpx;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+.card-sub {
+  color: var(--color-ink-dim);
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  margin-top: 6rpx;
+  font-family: Menlo, Consolas, monospace;
+}
+
+.card-arrow-dark {
+  color: var(--color-accent-ink);
+  font-size: 56rpx;
+  font-weight: 700;
+}
+.card-arrow {
+  color: var(--color-ink-dim);
+  font-size: 56rpx;
+  font-weight: 700;
+}
+
+.footer {
+  margin-top: auto;
+  padding: 40rpx 0 40rpx;
+  text-align: center;
+  color: var(--color-ink-dim);
+  font-size: 20rpx;
+  letter-spacing: 4rpx;
+  opacity: 0.6;
+  font-family: Menlo, Consolas, monospace;
+}

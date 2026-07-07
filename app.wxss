@@ -1,0 +1,40 @@
+/* app.wxss —— 全局样式（等价于 doudou-app 的 pixelTheme） */
+page {
+  background-color: #0F142A;
+  color: #F5F7FF;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  --color-bg: #1B2140;
+  --color-bg-deep: #0F142A;
+  --color-panel: #2B3560;
+  --color-panel-hi: #3E4A85;
+  --color-ink: #F5F7FF;
+  --color-ink-dim: #A8B2D8;
+  --color-accent: #FFD93D;
+  --color-accent-ink: #1B2140;
+  --color-danger: #FF5C7A;
+  --color-success: #6BCB77;
+  --color-outline: #0B0E22;
+  --color-board: #3B4A63;
+  --color-board-edge: #141B2E;
+}
+
+.font-mono {
+  font-family: Menlo, Consolas, 'Courier New', monospace;
+}
+
+/* 硬阴影（8-bit 像素风） */
+.shadow-hard {
+  box-shadow: 4rpx 6rpx 0 0 #0B0E22;
+}
+
+.border-outline {
+  border: 3rpx solid #0B0E22;
+}
+
+/* 通用按压反馈 */
+.pressable {
+  transition: transform 0.05s ease;
+}
+.pressable:active {
+  transform: translate(4rpx, 4rpx);
+}

@@ -1,0 +1,4 @@
+<view class="ph">
+  <text>修复模式 · 待开发</text>
+  <text class="tip">关卡：{{levelId}}</text>
+</view>

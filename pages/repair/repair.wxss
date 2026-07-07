@@ -1,0 +1,17 @@
+.ph {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24rpx;
+  background: var(--color-bg-deep);
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 28rpx;
+  letter-spacing: 4rpx;
+}
+.tip {
+  color: var(--color-ink-dim);
+  font-size: 22rpx;
+}

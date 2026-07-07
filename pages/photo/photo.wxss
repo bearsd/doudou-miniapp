@@ -1,0 +1,11 @@
+.ph {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-deep);
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 26rpx;
+  letter-spacing: 4rpx;
+}

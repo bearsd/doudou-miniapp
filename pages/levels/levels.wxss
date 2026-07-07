@@ -1,0 +1,139 @@
+.root {
+  min-height: 100vh;
+  background: var(--color-bg-deep);
+  padding: 24rpx 40rpx 60rpx;
+  box-sizing: border-box;
+}
+
+.diff-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 32rpx;
+}
+.diff-pill {
+  flex: 1;
+  padding: 20rpx 0;
+  border: 4rpx solid var(--color-outline);
+  background: var(--color-panel);
+  text-align: center;
+}
+.diff-pill-active {
+  background: var(--color-accent);
+}
+.diff-pill-text {
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+.diff-pill-active .diff-pill-text {
+  color: var(--color-accent-ink);
+}
+
+.photo-cta {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 32rpx;
+  margin-bottom: 32rpx;
+  background: var(--color-accent);
+  border: 6rpx solid var(--color-outline);
+  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+}
+.photo-cta-icon {
+  font-size: 56rpx;
+  color: var(--color-accent-ink);
+}
+.photo-cta-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.photo-cta-title {
+  color: var(--color-accent-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 30rpx;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+}
+.photo-cta-sub {
+  color: rgba(27, 33, 64, 0.75);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  margin-top: 4rpx;
+}
+.photo-cta-arrow {
+  color: var(--color-accent-ink);
+  font-size: 56rpx;
+  font-weight: 700;
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24rpx;
+}
+.card {
+  width: calc(50% - 12rpx);
+  background: var(--color-panel);
+  border: 6rpx solid var(--color-outline);
+  box-shadow: 8rpx 12rpx 0 0 var(--color-outline);
+  padding: 24rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.thumb-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.done-badge {
+  position: absolute;
+  top: 12rpx;
+  right: 12rpx;
+  background: var(--color-success);
+  padding: 4rpx 12rpx;
+  border: 4rpx solid var(--color-outline);
+}
+.done-badge-text {
+  color: #0F1420;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 18rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+.card-name {
+  margin-top: 20rpx;
+  color: var(--color-ink);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 28rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+}
+.card-meta {
+  margin-top: 6rpx;
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+}
+
+.empty {
+  width: 100%;
+  text-align: center;
+  padding: 80rpx 0;
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 26rpx;
+  letter-spacing: 2rpx;
+}
