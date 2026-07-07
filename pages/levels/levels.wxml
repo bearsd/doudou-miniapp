@@ -1,20 +1,24 @@
 <view class="root">
-  <!-- 难度切换 -->
-  <view class="diff-row">
-    <view
-      wx:for="{{difficulties}}"
-      wx:key="key"
-      class="diff-pill {{difficulty === item.key ? 'diff-pill-active' : ''}}"
-      data-key="{{item.key}}"
-      bindtap="onSelectDifficulty"
-    >
-      <text class="diff-pill-text">{{item.label}}</text>
+  <!-- 主题切换（横向滚动） -->
+  <scroll-view class="cat-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="cat-row">
+      <view
+        wx:for="{{categories}}"
+        wx:key="key"
+        class="cat-pill {{activeCat === item.key ? 'cat-pill-active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onSelectCategory"
+        hover-class="none"
+      >
+        <text class="cat-icon">{{item.icon}}</text>
+        <text class="cat-label">{{item.label}}</text>
+      </view>
     </view>
-  </view>
+  </scroll-view>
 
-  <!-- 照片转拼豆入口（只在 low + fill 模式显示） -->
+  <!-- 照片入口（只在 fill 模式显示） -->
   <view
-    wx:if="{{showPhotoCta && difficulty === 'low'}}"
+    wx:if="{{showPhotoCta}}"
     class="photo-cta pressable"
     bindtap="onOpenPhoto"
     hover-class="none"
@@ -27,67 +31,34 @@
     <text class="photo-cta-arrow">›</text>
   </view>
 
-  <!-- 三档面板：只显示当前的 -->
-  <block wx:for="{{difficulties}}" wx:for-item="diff" wx:key="key">
-    <view wx:if="{{difficulty === diff.key}}" class="panel">
-
-      <!-- 我的图纸（自定义） -->
-      <block wx:if="{{grouped[diff.key].customs.length > 0}}">
-        <text class="section-header">我的图纸</text>
-        <view class="grid">
-          <view
-            wx:for="{{grouped[diff.key].customs}}"
-            wx:for-item="lv"
-            wx:key="id"
-            class="card pressable"
-            data-id="{{lv.id}}"
-            data-custom="{{true}}"
-            bindtap="onOpenLevel"
-            bindlongpress="onLongPressLevel"
-            hover-class="none"
-          >
-            <view class="thumb-wrap">
-              <canvas type="2d" id="thumb-{{lv.id}}" class="thumb-canvas"></canvas>
-              <view class="custom-badge"><text class="custom-badge-text">自定义</text></view>
-              <view wx:if="{{lv.done}}" class="done-badge"><text class="done-badge-text">已完成</text></view>
-            </view>
-            <text class="card-name">{{lv.name}}</text>
-            <text class="card-meta">{{lv.size}}×{{lv.size}} · {{lv.total}} 颗</text>
-          </view>
+  <!-- 关卡网格 -->
+  <view class="grid">
+    <view
+      wx:for="{{grouped[activeCat]}}"
+      wx:for-item="lv"
+      wx:key="id"
+      class="card pressable"
+      data-id="{{lv.id}}"
+      data-custom="{{lv.isCustom}}"
+      bindtap="onOpenLevel"
+      bindlongpress="onLongPressLevel"
+      hover-class="none"
+    >
+      <view class="thumb-wrap">
+        <canvas type="2d" id="thumb-{{lv.id}}" class="thumb-canvas"></canvas>
+        <view wx:if="{{lv.isCustom}}" class="custom-badge">
+          <text class="custom-badge-text">自定义</text>
         </view>
-        <text class="section-hint">长按可删除自定义图纸</text>
-      </block>
-
-      <!-- 官方关卡 -->
-      <text
-        wx:if="{{grouped[diff.key].customs.length > 0 && grouped[diff.key].officials.length > 0}}"
-        class="section-header"
-      >官方关卡</text>
-      <view class="grid">
-        <view
-          wx:for="{{grouped[diff.key].officials}}"
-          wx:for-item="lv"
-          wx:key="id"
-          class="card pressable"
-          data-id="{{lv.id}}"
-          bindtap="onOpenLevel"
-          hover-class="none"
-        >
-          <view class="thumb-wrap">
-            <canvas type="2d" id="thumb-{{lv.id}}" class="thumb-canvas"></canvas>
-            <view wx:if="{{lv.done}}" class="done-badge"><text class="done-badge-text">已完成</text></view>
-          </view>
-          <text class="card-name">{{lv.name}}</text>
-          <text class="card-meta">{{lv.size}}×{{lv.size}} · {{lv.total}} 颗</text>
+        <view wx:if="{{lv.done}}" class="done-badge">
+          <text class="done-badge-text">✓</text>
         </view>
       </view>
-
-      <view
-        wx:if="{{grouped[diff.key].customs.length === 0 && grouped[diff.key].officials.length === 0}}"
-        class="empty"
-      >
-        这个难度还没有关卡{{mode === 'fill' ? '，去"照片转拼豆"生成一张吧' : ''}}
-      </view>
+      <text class="card-name">{{lv.name}}</text>
+      <text class="card-meta">{{lv.size}}×{{lv.size}} · {{lv.total}} 颗</text>
     </view>
-  </block>
+
+    <view wx:if="{{!grouped[activeCat] || grouped[activeCat].length === 0}}" class="empty">
+      这里还空着{{activeCat === 'custom' ? '，去"照片转拼豆"生成一张吧' : ''}}
+    </view>
+  </view>
 </view>

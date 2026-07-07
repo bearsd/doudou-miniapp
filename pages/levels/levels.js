@@ -1,50 +1,39 @@
 const app = getApp()
-const { LEVELS, countCellsByColor } = require('../../core/index.js')
+const { LEVELS, CATEGORIES, countCellsByColor } = require('../../core/index.js')
 const { drawLevelThumbnail } = require('../../utils/thumbnail.js')
 const storage = require('../../utils/storage.js')
 
-const DIFFICULTIES = [
-  { key: 'low', label: '低 · 16×16', match: (s) => s <= 16 },
-  { key: 'mid', label: '中 · 32×32', match: (s) => s > 16 && s <= 32 },
-  { key: 'high', label: '高 · 64×64', match: (s) => s > 32 },
-]
+// 自定义图纸单独一档
+const CUSTOM_CATEGORY = { key: 'custom', label: '我的图纸', icon: '✏️' }
 
 Page({
   data: {
     mode: 'fill',
-    difficulty: 'low',
-    difficulties: DIFFICULTIES.map(({ key, label }) => ({ key, label })),
-    // 每档：{ customs: [...], officials: [...] }
-    grouped: {
-      low: { customs: [], officials: [] },
-      mid: { customs: [], officials: [] },
-      high: { customs: [], officials: [] },
-    },
+    activeCat: 'animal',
+    // 主题 tab（含自定义档，如果有的话动态加）
+    categories: CATEGORIES.map((c) => ({ key: c.key, label: c.label, icon: c.icon })),
+    // 分组结果：{ [catKey]: [level meta] }
+    grouped: {},
     doneMap: {},
     showPhotoCta: true,
   },
 
-  drawnDiffs: {},
+  drawnCats: {},
   dpr: 2,
-  // 缓存自定义关卡列表签名，onShow 时判断是否需要重画
   lastCustomSig: '',
-  // 全部关卡数据（official + custom）合并索引，画缩略图时取用
   allLevelsById: {},
 
   onLoad(query) {
     const mode = query.mode || 'fill'
     const screen = app.globalData.screen || {}
     this.dpr = screen.pixelRatio || 2
-
     this.rebuild(mode)
-
     wx.setNavigationBarTitle({
       title: mode === 'repair' ? '修复模式' : '关卡库',
     })
   },
 
   onShow() {
-    // 从其他页返回时，检查两件事：完成进度、自定义关卡列表
     const progress = app.globalData.progress || {}
     const customs = storage.listCustomLevels()
     const customSig = customs.map((c) => c.id).join(',')
@@ -52,19 +41,15 @@ Page({
     const customsChanged = customSig !== this.lastCustomSig
 
     if (customsChanged) {
-      // 自定义关卡变化 —— 完全重建 + 重画
       this.rebuild(this.data.mode)
     } else if (progressChanged) {
-      // 仅 done 状态变，浅更新
-      const grouped = this.data.grouped
-      const next = {}
-      for (const g of ['low', 'mid', 'high']) {
-        next[g] = {
-          customs: grouped[g].customs.map((l) => ({ ...l, done: !!progress[l.id] })),
-          officials: grouped[g].officials.map((l) => ({ ...l, done: !!progress[l.id] })),
-        }
+      const nextGrouped = {}
+      for (const k of Object.keys(this.data.grouped)) {
+        nextGrouped[k] = this.data.grouped[k].map((l) => ({
+          ...l, done: !!progress[l.id],
+        }))
       }
-      this.setData({ doneMap: progress, grouped: next })
+      this.setData({ doneMap: progress, grouped: nextGrouped })
     }
   },
 
@@ -73,69 +58,74 @@ Page({
     const customs = storage.listCustomLevels()
     this.lastCustomSig = customs.map((c) => c.id).join(',')
 
-    // 汇总所有关卡 —— 供画缩略图和 game/repair 页取用
-    // 注：官方走 core.LEVELS，自定义走 storage —— game.js 也要走同样的 fallback
+    // 建索引
     this.allLevelsById = {}
     for (const lv of LEVELS) this.allLevelsById[lv.id] = lv
     for (const lv of customs) this.allLevelsById[lv.id] = lv
 
-    const build = (arr, isCustom) =>
-      arr.map((level) => {
-        const total = Object.values(countCellsByColor(level)).reduce((a, b) => a + b, 0)
-        return {
-          id: level.id,
-          name: level.name,
-          size: level.size,
-          total,
-          done: !!progress[level.id],
-          isCustom,
-        }
+    // 按 category 分组，同一档内按尺寸升序
+    const grouped = {}
+    for (const cat of CATEGORIES) grouped[cat.key] = []
+    for (const lv of LEVELS) {
+      const cat = lv.category || 'abstract'
+      if (!grouped[cat]) grouped[cat] = []
+      const total = Object.values(countCellsByColor(lv)).reduce((a, b) => a + b, 0)
+      grouped[cat].push({
+        id: lv.id, name: lv.name, size: lv.size, total,
+        done: !!progress[lv.id], isCustom: false,
       })
-
-    const grouped = {
-      low: { customs: [], officials: [] },
-      mid: { customs: [], officials: [] },
-      high: { customs: [], officials: [] },
     }
-    for (const level of LEVELS) {
-      const diff = DIFFICULTIES.find((d) => d.match(level.size))
-      if (!diff) continue
-      grouped[diff.key].officials.push(build([level], false)[0])
-    }
-    for (const level of customs) {
-      const diff = DIFFICULTIES.find((d) => d.match(level.size))
-      if (!diff) continue
-      grouped[diff.key].customs.push(build([level], true)[0])
+    for (const catKey of Object.keys(grouped)) {
+      grouped[catKey].sort((a, b) => a.size - b.size)
     }
 
-    // 完全重建后，所有难度都需要重画
-    this.drawnDiffs = {}
+    // 自定义档
+    const customList = customs.map((lv) => {
+      const total = Object.values(countCellsByColor(lv)).reduce((a, b) => a + b, 0)
+      return {
+        id: lv.id, name: lv.name, size: lv.size, total,
+        done: !!progress[lv.id], isCustom: true,
+      }
+    })
+    if (customList.length > 0) grouped[CUSTOM_CATEGORY.key] = customList
+
+    // 主题 tab 列表：官方分类 + 有内容时加"我的图纸"
+    const cats = CATEGORIES.map((c) => ({ key: c.key, label: c.label, icon: c.icon }))
+    if (customList.length > 0) cats.push({ ...CUSTOM_CATEGORY })
+
+    // 如果之前选中的档没了，回退到 animal
+    let activeCat = this.data.activeCat
+    if (!grouped[activeCat] || grouped[activeCat].length === 0) {
+      activeCat = cats[0].key
+    }
+
+    this.drawnCats = {}
 
     this.setData({
       mode,
+      categories: cats,
       grouped,
       doneMap: progress,
+      activeCat,
       showPhotoCta: mode === 'fill',
     }, () => {
-      this.drawDifficulty(this.data.difficulty)
+      this.drawCategory(activeCat)
     })
   },
 
-  onSelectDifficulty(e) {
+  onSelectCategory(e) {
     const key = e.currentTarget.dataset.key
-    if (key === this.data.difficulty) return
+    if (key === this.data.activeCat) return
     wx.vibrateShort({ type: 'light' })
-    this.setData({ difficulty: key }, () => {
-      if (!this.drawnDiffs[key]) this.drawDifficulty(key)
+    this.setData({ activeCat: key }, () => {
+      if (!this.drawnCats[key]) this.drawCategory(key)
     })
   },
 
-  drawDifficulty(diffKey) {
-    if (this.drawnDiffs[diffKey]) return
-    const group = this.data.grouped[diffKey]
-    if (!group) { this.drawnDiffs[diffKey] = true; return }
-    const list = group.customs.concat(group.officials)
-    if (list.length === 0) { this.drawnDiffs[diffKey] = true; return }
+  drawCategory(catKey) {
+    if (this.drawnCats[catKey]) return
+    const list = this.data.grouped[catKey]
+    if (!list || list.length === 0) { this.drawnCats[catKey] = true; return }
     const dpr = this.dpr
     wx.nextTick(() => {
       const query = wx.createSelectorQuery().in(this)
@@ -157,7 +147,7 @@ Page({
           if (level) drawLevelThumbnail(ctx, cssW, level, '#FFF9E8')
         }
       })
-      this.drawnDiffs[diffKey] = true
+      this.drawnCats[catKey] = true
     })
   },
 
@@ -171,7 +161,6 @@ Page({
     wx.navigateTo({ url: target })
   },
 
-  // 长按自定义关卡 —— 弹删除确认
   onLongPressLevel(e) {
     const id = e.currentTarget.dataset.id
     const isCustom = e.currentTarget.dataset.custom
@@ -181,7 +170,7 @@ Page({
       title: '删除这张图纸？',
       content: '此操作无法撤销',
       confirmText: '删除',
-      confirmColor: '#FF5C7A',
+      confirmColor: '#FF6B9D',
       success: (res) => {
         if (!res.confirm) return
         storage.deleteCustomLevel(id)

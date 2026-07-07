@@ -7,7 +7,46 @@
   box-sizing: border-box;
 }
 
-/* 难度切换 pill */
+/* 主题 tab 横向滚动 */
+.cat-scroll {
+  width: 100%;
+  margin-bottom: 32rpx;
+  white-space: nowrap;
+}
+.cat-row {
+  display: inline-flex;
+  gap: 12rpx;
+  padding: 6rpx 4rpx;
+}
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 16rpx 24rpx;
+  border-radius: 999rpx;
+  background: var(--color-panel);
+  box-shadow: 0 2rpx 6rpx rgba(200, 168, 220, 0.18);
+  transition: transform 0.08s ease, background-color 0.15s ease;
+}
+.cat-pill-active {
+  background: var(--color-accent);
+  box-shadow: 0 6rpx 16rpx rgba(255, 158, 195, 0.4);
+  transform: translateY(-2rpx);
+}
+.cat-icon {
+  font-size: 30rpx;
+}
+.cat-label {
+  color: var(--color-ink-dim);
+  font-size: 24rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+.cat-pill-active .cat-label {
+  color: var(--color-accent-ink);
+}
+
+/* 原 difficulty pill 组保留兼容（如果未来还想恢复难度维度） */
 .diff-row {
   display: flex;
   gap: 12rpx;
@@ -146,16 +185,19 @@
   position: absolute;
   top: 12rpx;
   right: 12rpx;
-  background: var(--color-success);
-  padding: 6rpx 14rpx;
+  min-width: 40rpx;
+  height: 40rpx;
   border-radius: 999rpx;
+  background: var(--color-success);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: 0 2rpx 6rpx rgba(107, 203, 142, 0.4);
 }
 .done-badge-text {
   color: #FFFFFF;
-  font-size: 18rpx;
-  font-weight: 700;
-  letter-spacing: 2rpx;
+  font-size: 26rpx;
+  font-weight: 800;
 }
 .custom-badge {
   position: absolute;
