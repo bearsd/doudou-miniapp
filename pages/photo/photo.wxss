@@ -15,6 +15,109 @@
   height: 128px;
 }
 
+/* ============ Tab 切换 ============ */
+.tab-row {
+  display: flex;
+  gap: 12rpx;
+  padding: 8rpx;
+  margin-bottom: 32rpx;
+  background: var(--color-panel);
+  border-radius: 999rpx;
+  box-shadow: 0 4rpx 12rpx rgba(200, 168, 220, 0.2);
+}
+.tab {
+  flex: 1;
+  padding: 18rpx 0;
+  text-align: center;
+  border-radius: 999rpx;
+  transition: background-color 0.15s ease;
+}
+.tab-active {
+  background: var(--color-accent);
+  box-shadow: 0 4rpx 12rpx rgba(255, 158, 195, 0.4);
+}
+.tab-text {
+  color: var(--color-ink-dim);
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+.tab-active .tab-text {
+  color: var(--color-accent-ink);
+}
+
+/* ============ 素材库 ============ */
+.library-block {
+  position: relative;
+  min-height: 400rpx;
+}
+.library-empty {
+  padding: 120rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+}
+.library-empty-title {
+  color: var(--color-ink);
+  font-size: 30rpx;
+  font-weight: 800;
+  letter-spacing: 4rpx;
+}
+.library-empty-sub {
+  color: var(--color-ink-dim);
+  font-size: 22rpx;
+  letter-spacing: 1rpx;
+  text-align: center;
+  line-height: 1.6;
+}
+.library-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+}
+.library-card {
+  width: calc(50% - 10rpx);
+  background: var(--color-panel);
+  border-radius: 28rpx;
+  padding: 16rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  box-shadow: 0 6rpx 20rpx rgba(200, 168, 220, 0.22),
+              0 2rpx 6rpx rgba(74, 58, 94, 0.05);
+}
+.library-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 20rpx;
+  background: var(--color-panel-alt);
+}
+.library-name {
+  margin-top: 8rpx;
+  color: var(--color-ink);
+  font-size: 26rpx;
+  font-weight: 800;
+  letter-spacing: 2rpx;
+}
+.library-meta {
+  color: var(--color-ink-dim);
+  font-size: 20rpx;
+  letter-spacing: 1rpx;
+}
+.busy-overlay {
+  position: fixed;
+  left: 0; top: 0; right: 0; bottom: 0;
+  background: rgba(74, 58, 94, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+/* ============ 选图态 ============ */
 .pick-block {
   display: flex;
   flex-direction: column;

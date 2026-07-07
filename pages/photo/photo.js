@@ -1,14 +1,20 @@
-// pages/photo/photo.js —— 照片转拼豆
-const { pixelizeRGBA } = require('../../core/pixelize.js')
+// pages/photo/photo.js —— 照片转拼豆 + 素材库
+const { pixelizeRGBA, pixelDirect } = require('../../core/index.js')
 const { drawLevelThumbnail } = require('../../utils/thumbnail.js')
 const storage = require('../../utils/storage.js')
+const MANIFEST = require('../../images/levels/manifest.js')
 
 const SIZE_OPTIONS = [16, 32, 64]
 const COLOR_OPTIONS = [6, 12, 24]
 
 Page({
   data: {
-    step: 'pick',            // 'pick' | 'preview'
+    tab: 'library',              // 'library' | 'photo'
+    // ---------- 素材库 ----------
+    manifest: MANIFEST,
+    libraryBusy: false,
+    // ---------- 照片转拼豆 ----------
+    step: 'pick',                // 'pick' | 'preview'
     sourceUri: '',
     size: 16,
     maxColors: 8,
@@ -23,8 +29,6 @@ Page({
 
   offscreenCanvas: null,
   offscreenCtx: null,
-  previewCanvas: null,
-  previewCtx: null,
   dpr: 2,
   currentLevel: null,
 
@@ -34,7 +38,49 @@ Page({
     this.dpr = s.pixelRatio || 2
   },
 
-  // 选图
+  onSelectTab(e) {
+    const tab = e.currentTarget.dataset.tab
+    if (tab === this.data.tab) return
+    wx.vibrateShort({ type: 'light' })
+    this.setData({ tab })
+  },
+
+  // ================== 素材库 ==================
+
+  async onPickFromLibrary(e) {
+    const idx = +e.currentTarget.dataset.i
+    const entry = this.data.manifest[idx]
+    if (!entry || this.data.libraryBusy) return
+    wx.vibrateShort({ type: 'light' })
+    this.setData({ libraryBusy: true })
+    try {
+      const grid = entry.gridSize || 24
+      const rgba = await this.loadImageRGBA(entry.src, grid * 10)   // 10× 上采样够精细
+      const { level } = pixelDirect(rgba, grid * 10, grid * 10, {
+        gridSize: grid,
+        sampleMode: 'modal',
+        snapToPalette: entry.snapToPalette !== false,
+        snapThreshold: entry.snapThreshold || 28,
+        stableId: entry.src,
+        name: entry.name,
+        category: entry.category || 'abstract',
+      })
+      // 存入自定义图纸库并直接开玩
+      const savedLevel = Object.assign({}, level, {
+        id: 'lib-' + entry.src.split('/').pop().replace(/\.[^.]+$/, ''),
+      })
+      storage.saveCustomLevel(savedLevel)
+      wx.redirectTo({ url: '/pages/game/game?id=' + savedLevel.id })
+    } catch (err) {
+      console.warn('[library] pick failed', err)
+      wx.showToast({ title: '素材加载失败', icon: 'none' })
+    } finally {
+      this.setData({ libraryBusy: false })
+    }
+  },
+
+  // ================== 照片转拼豆（保留原逻辑） ==================
+
   onPick() {
     wx.chooseMedia({
       count: 1,
@@ -50,7 +96,6 @@ Page({
     })
   },
 
-  // 三档尺寸切换
   onPickSize(e) {
     const size = +e.currentTarget.dataset.size
     if (size === this.data.size) return
@@ -101,13 +146,12 @@ Page({
     wx.redirectTo({ url: '/pages/game/game?id=' + lv.id })
   },
 
-  // 核心：跑 pixelize
   async runPixelize() {
     if (!this.data.sourceUri) return
     this.setData({ busy: true, busyText: '解析中…' })
     try {
-      const workSize = this.data.size * 2  // 2× 过采样保边缘
-      const rgba = await this.loadAndSampleImage(this.data.sourceUri, workSize)
+      const workSize = this.data.size * 2
+      const rgba = await this.loadImageRGBA(this.data.sourceUri, workSize)
       const { level } = pixelizeRGBA(rgba, workSize, workSize, {
         size: this.data.size,
         maxColors: this.data.maxColors,
@@ -115,7 +159,6 @@ Page({
         enhance: this.data.enhance,
       })
       this.currentLevel = level
-      // 画预览
       await this.drawPreview(level)
       this.setData({ busy: false, busyText: '' })
     } catch (e) {
@@ -125,39 +168,37 @@ Page({
     }
   },
 
-  // 用离屏 canvas 把图片缩放到 workSize×workSize 并读取 RGBA
-  loadAndSampleImage(uri, workSize) {
+  // ================== 共用：加载图片 → RGBA ==================
+
+  loadImageRGBA(uri, targetSize) {
     return new Promise((resolve, reject) => {
-      this.ensureOffscreen(workSize).then((canvas) => {
+      this.ensureOffscreen(targetSize).then((canvas) => {
         const ctx = this.offscreenCtx
         const img = canvas.createImage()
         img.onload = () => {
-          // 覆盖填充（cover），保持比例居中裁剪 —— 用户看到的预览也是方形
           const iw = img.width, ih = img.height
-          const scale = Math.max(workSize / iw, workSize / ih)
+          const scale = Math.max(targetSize / iw, targetSize / ih)
           const dw = iw * scale, dh = ih * scale
-          const dx = (workSize - dw) / 2
-          const dy = (workSize - dh) / 2
-          ctx.clearRect(0, 0, workSize, workSize)
+          const dx = (targetSize - dw) / 2
+          const dy = (targetSize - dh) / 2
+          ctx.clearRect(0, 0, targetSize, targetSize)
           ctx.drawImage(img, dx, dy, dw, dh)
-          const imageData = ctx.getImageData(0, 0, workSize, workSize)
+          const imageData = ctx.getImageData(0, 0, targetSize, targetSize)
           const rgba = new Uint8Array(imageData.data.buffer.slice(0))
           resolve(rgba)
         }
-        img.onerror = (e) => reject(new Error('图片加载失败'))
+        img.onerror = () => reject(new Error('图片加载失败'))
         img.src = uri
       }).catch(reject)
     })
   },
 
-  // 惰性创建 / 复用离屏 canvas
   ensureOffscreen(size) {
     return new Promise((resolve, reject) => {
       const query = wx.createSelectorQuery().in(this)
       query.select('#cv-work').fields({ node: true, size: true }).exec((res) => {
         if (!res[0] || !res[0].node) return reject(new Error('工作 canvas 未挂载'))
         const canvas = res[0].node
-        // 每次按 workSize 重置尺寸（不同 size 复用同一个节点）
         canvas.width = size
         canvas.height = size
         const ctx = canvas.getContext('2d')
@@ -180,7 +221,7 @@ Page({
         cvs.height = cssH * this.dpr
         const ctx = cvs.getContext('2d')
         ctx.scale(this.dpr, this.dpr)
-        drawLevelThumbnail(ctx, cssW, level, '#F5F7FF')
+        drawLevelThumbnail(ctx, cssW, level, '#FFF9E8')
         resolve()
       })
     })

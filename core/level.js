@@ -1,11 +1,13 @@
-// core/level.js —— 关卡数据 + 几何构造器（萌系版）
-// 完全重画：每张图都是手绘 ASCII 网格，或手工调过的几何组合。
+// core/level.js —— 关卡数据（精简版：只留能拿得出手的图案 + 几何生成器）
+//
+// 策略：ASCII 手打 16×16 只适合画有明确几何轮廓的图（爱心、星星、笑脸、彩虹、
+// 云、太阳、月亮、花、甜甜圈、西瓜）。想要精美的写实图案（猫、恐龙、独角兽等）
+// 请用 photo 页的"素材库"从 PNG 直接导入。
 
 function parseGrid(raw, charMap) {
   return raw.map((row) => [...row].map((ch) => charMap[ch] || null))
 }
 
-// 萌系色板（比之前柔和，更奶油化）
 const COLORS = {
   // 粉色系
   pink:      { key: 'pink',      hex: '#FFB4CE', name: '樱花粉', code: 'P12', finish: 'matte' },
@@ -53,434 +55,160 @@ const COLORS = {
 const PALETTE = Object.values(COLORS)
 
 // ==================================================================
-// 分类元数据：每关标注 category，便于关卡列表按主题分组
+// 16×16 手绘关卡 —— 只保留几何/抽象类
 // ==================================================================
 
-// ---------------- 动物类 16×16 ----------------
-
-// 小猫（橙色 tabby，趴姿）
-const KITTY_RAW = [
+// 爱心（多层次：暗红外框 + 红 + 粉 + 白高光）
+const HEART_RAW = [
   '................',
   '................',
-  '..YY........YY..',
-  '.YYY........YYY.',
-  '.YYYYYYYYYYYYYY.',
-  '.YYYYYYYYYYYYYY.',
-  '.YOOYYYYYYYYOOY.',
-  '.YOWOYYPPPPYOWOY',
-  '.YYYYYYPWWPYYYYY',
-  '..YYYYYPPPYYYYY.',
-  '..YYYYYYYYYYY...',
-  '..YYYWYYYWYYY...',
-  '...YYYYYYYYYY...',
-  '....YYYYYYYY....',
-  '......YYYY......',
+  '...DD......DD...',
+  '..DRRD....DRRD..',
+  '.DRRPPD..DRRPPD.',
+  '.DRPPPPDDPPPPRD.',
+  '.DRPPPPWWPPPPRD.',
+  '.DRPPPPPPPPPPRD.',
+  '..DRPPPPPPPPRD..',
+  '...DRPPPPPPRD...',
+  '....DRPPPPRD....',
+  '.....DRPPRD.....',
+  '......DRRD......',
+  '.......DD.......',
+  '................',
   '................',
 ]
-const LEVEL_KITTY = {
-  id: 'kitty-16',
-  name: '橘猫',
-  category: 'animal',
+const LEVEL_HEART = {
+  id: 'heart-16',
+  name: '爱心',
+  category: 'abstract',
   size: 16,
-  colors: [COLORS.yellow, COLORS.orange, COLORS.pink, COLORS.white],
-  grid: parseGrid(KITTY_RAW, {
-    '.': null, Y: 'yellow', O: 'orange', P: 'pink', W: 'white',
+  colors: [COLORS.darkRed, COLORS.red, COLORS.pink, COLORS.white],
+  grid: parseGrid(HEART_RAW, {
+    '.': null, D: 'darkRed', R: 'red', P: 'pink', W: 'white',
   }),
 }
 
-// 小狗（棕色柴犬）
-const PUPPY_RAW = [
+// 笑脸（黄底 + 深褐边 + 粉腮 + 眼嘴）
+const SMILEY_RAW = [
   '................',
-  '.....BBBBBB.....',
-  '....BBBBBBBB....',
-  '...BCCBBBBCCB...',
-  '...BCWCBBCWCB...',
-  '...BBBBBBBBBB...',
-  '...BBRRBBRRBB...',  // 眼
-  '...BBBBBBBBBB...',
-  '....BBBRRBBB....',  // 鼻
-  '.....BBWWBB.....',
-  '......BBBB......',
-  '................',
-  '................',
-  '................',
-  '................',
+  '.....DYYYY D....',
+  '...DYYYYYYYYD...',
+  '..DYYYYYYYYYYD..',
+  '.DYYYYYYYYYYYYD.',
+  '.DYKKYYYYYYKKYD.',
+  '.DYKKYYYYYYKKYD.',
+  '.DYYYYYYYYYYYYD.',
+  '.DYPPYYYYYYPPYD.',
+  '.DYYYKKKKKKYYYD.',
+  '.DYYYYKKKKYYYYD.',
+  '.DYYYYYYYYYYYYD.',
+  '..DYYYYYYYYYYD..',
+  '...DYYYYYYYYD...',
+  '.....DYYYYD.....',
   '................',
 ]
-const LEVEL_PUPPY = {
-  id: 'puppy-16',
-  name: '柴犬头',
-  category: 'animal',
+const LEVEL_SMILEY = {
+  id: 'smiley-16',
+  name: '笑脸',
+  category: 'abstract',
   size: 16,
-  colors: [COLORS.tan, COLORS.cream, COLORS.white, COLORS.black],
-  grid: parseGrid(PUPPY_RAW, {
-    '.': null, B: 'tan', C: 'cream', W: 'white', R: 'black',
+  colors: [COLORS.darkBrown, COLORS.yellow, COLORS.black, COLORS.pink],
+  grid: parseGrid(SMILEY_RAW, {
+    '.': null, D: 'darkBrown', Y: 'yellow', K: 'black', P: 'pink', ' ': 'yellow',
   }),
 }
 
-// 企鹅
-const PENGUIN_RAW = [
+// 星星（黄底 + 橘边 + 白高光）
+const STAR_RAW = [
   '................',
-  '.....KKKKKK.....',
-  '....KKKKKKKK....',
-  '....KKWKKWKK....',   // 眼白
-  '....KKPKKPKK....',   // 瞳
-  '....KKKYYKKK....',   // 嘴
-  '...KKWWWWWWKK...',   // 肚
-  '...KWWWWWWWWK...',
-  '..KWWWWWWWWWWK..',
-  '..KWWWWWWWWWWK..',
-  '..KWWWWWWWWWWK..',
-  '..KWWWWWWWWWWK..',
-  '..KKWWWWWWWWKK..',
-  '...KKKKKKKKKK...',
-  '..YYY......YYY..',
+  '................',
+  '.......OO.......',
+  '......OYYO......',
+  '......OYYO......',
+  'OOOOOOYYYOOOOOOO',
+  'OYYYYYYYYYYYYYYO',
+  '.OYYYWWYYYYYYYO.',
+  '..OYYWWYYYYYYO..',
+  '..OYYYYYYYYYYO..',
+  '...OYYYYYYYYO...',
+  '...OYYOOOOYYO...',
+  '..OYYOO..OOYYO..',
+  '.OYYO......OYYO.',
+  '.OOO........OOO.',
   '................',
 ]
-const LEVEL_PENGUIN = {
-  id: 'penguin-16',
-  name: '小企鹅',
-  category: 'animal',
+const LEVEL_STAR = {
+  id: 'star-16',
+  name: '闪耀之星',
+  category: 'sky',
   size: 16,
-  colors: [COLORS.black, COLORS.white, COLORS.yellow, COLORS.pink],
-  grid: parseGrid(PENGUIN_RAW, {
-    '.': null, K: 'black', W: 'white', Y: 'yellow', P: 'pink',
+  colors: [COLORS.orange, COLORS.yellow, COLORS.white],
+  grid: parseGrid(STAR_RAW, {
+    '.': null, O: 'orange', Y: 'yellow', W: 'white',
   }),
 }
 
-// 熊猫
-const PANDA_RAW = [
-  '................',
-  '..KK........KK..',
-  '.KKKK......KKKK.',
-  '.KKKKWWWWWWKKKK.',
-  '.KKWWWWWWWWWWKK.',
-  '.WWWWKWWWWKWWWW.',   // 眼圈
-  '.WWWKWWWWWKWWWW.',
-  '.WWWKKWWWKKWWWW.',
-  '.WWWWWKKKWWWWWW.',   // 鼻
-  '.WWWWWKKWWWWWWW.',
-  '.WWWWWWWWWWWWWW.',
-  '..WWWWWWWWWWWW..',
-  '...WWWWWWWWWW...',
-  '.....WWWWWW.....',
+// 花朵（4 层：粉花瓣 + 深粉高光 + 黄芯 + 白高光 + 绿叶）
+const FLOWER_RAW = [
   '................',
   '................',
-]
-const LEVEL_PANDA = {
-  id: 'panda-16',
-  name: '熊猫头',
-  category: 'animal',
-  size: 16,
-  colors: [COLORS.black, COLORS.white],
-  grid: parseGrid(PANDA_RAW, { '.': null, K: 'black', W: 'white' }),
-}
-
-// 青蛙
-const FROG_RAW = [
-  '................',
-  '................',
-  '...GG......GG...',
-  '..GWWG....GWWG..',
-  '..GKWG....GKWG..',   // 大眼睛
-  '.GGGGGGGGGGGGGG.',
-  '.GGGGGGGGGGGGGG.',
-  '.GGGGRRGGRRGGGG.',   // 腮红
-  '.GGGGGGGGGGGGGG.',
-  '..GGGGKKKKGGGG..',   // 嘴
-  '...GGGGGGGGGG...',
-  '....GGGGGGGG....',
-  '................',
-  '................',
-  '................',
-  '................',
-]
-const LEVEL_FROG = {
-  id: 'frog-16',
-  name: '青蛙',
-  category: 'animal',
-  size: 16,
-  colors: [COLORS.green, COLORS.white, COLORS.black, COLORS.pink],
-  grid: parseGrid(FROG_RAW, {
-    '.': null, G: 'green', W: 'white', K: 'black', R: 'pink',
-  }),
-}
-
-// 小鸡
-const CHICK_RAW = [
-  '................',
-  '................',
-  '.....YYYYYY.....',
-  '....YYYYYYYY....',
-  '...YYKYYYYKYY...',   // 眼
-  '...YYYYOOYYYY...',   // 嘴
-  '...YYYYOOYYYY...',
-  '...YYYYYYYYYY...',
-  '..YYYYYYYYYYYY..',
-  '..YYYYYYYYYYYY..',
-  '..YYYYYYYYYYYY..',
-  '...YYYYYYYYYY...',
-  '....YYYYYYYY....',
-  '.....OO..OO.....',   // 脚
-  '................',
-  '................',
-]
-const LEVEL_CHICK = {
-  id: 'chick-16',
-  name: '小鸡',
-  category: 'animal',
-  size: 16,
-  colors: [COLORS.yellow, COLORS.orange, COLORS.black],
-  grid: parseGrid(CHICK_RAW, {
-    '.': null, Y: 'yellow', O: 'orange', K: 'black',
-  }),
-}
-
-// 兔子头
-const BUNNY_RAW = [
-  '................',
-  '...WW......WW...',   // 长耳
-  '..WPWW....WWPW..',
-  '..WPWW....WWPW..',
-  '..WPWW....WWPW..',
-  '...WWWWWWWWWW...',
-  '..WWWWWWWWWWWW..',
-  '..WKWWWWWWWWKW..',   // 眼
-  '..WWWWWPPWWWWW..',
-  '..WWWWWPPWWWWW..',   // 鼻粉
-  '..WWWWWKKWWWWW..',
-  '...WWWWWWWWWW...',
-  '....WWWWWWWW....',
-  '................',
-  '................',
-  '................',
-]
-const LEVEL_BUNNY = {
-  id: 'bunny-16',
-  name: '小兔子',
-  category: 'animal',
-  size: 16,
-  colors: [COLORS.white, COLORS.pink, COLORS.black],
-  grid: parseGrid(BUNNY_RAW, {
-    '.': null, W: 'white', P: 'pink', K: 'black',
-  }),
-}
-
-// 恐龙宝宝
-const DINO_RAW = [
-  '................',
-  '.....GGGG.......',
-  '....GGGGGG......',
-  '....GGWGGG......',   // 眼白
-  '....GGKGGGGGG...',   // 瞳
-  '..GGGGGGGGGGGGG.',
-  '.GGGGGGGGGGGGGGG',
-  '.GGGGGGGGGGGGGG.',
-  '.GGGGGGGGGGGGG..',
-  '..GGGGGGGGGG....',
-  '..GG..GG..GG....',   // 脚
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-]
-const LEVEL_DINO = {
-  id: 'dino-16',
-  name: '恐龙',
-  category: 'animal',
-  size: 16,
-  colors: [COLORS.green, COLORS.white, COLORS.black],
-  grid: parseGrid(DINO_RAW, {
-    '.': null, G: 'green', W: 'white', K: 'black',
-  }),
-}
-
-// ---------------- 食物类 16×16 ----------------
-
-// 草莓
-const STRAWBERRY_RAW = [
-  '................',
+  '......CCCC......',
+  '.....PPPPPP.....',
+  '....PPCCCCPP....',
+  '...PPCCYYCCPP...',
+  '..PPCCYWWYCCPP..',
+  '..PPCCYWWYCCPP..',
+  '...PPCCYYCCPP...',
+  '....PPCCCCPP....',
+  '.....PPPPPP.....',
+  '......PPPP......',
   '......GGGG......',
   '.....GGGGGG.....',
   '....GG....GG....',
+  '................',
+]
+const LEVEL_FLOWER = {
+  id: 'flower-16',
+  name: '小花朵',
+  category: 'abstract',
+  size: 16,
+  colors: [COLORS.cheekPink, COLORS.pink, COLORS.yellow, COLORS.white, COLORS.darkGreen],
+  grid: parseGrid(FLOWER_RAW, {
+    '.': null, P: 'pink', C: 'cheekPink', Y: 'yellow', W: 'white', G: 'darkGreen',
+  }),
+}
+
+// 彩虹
+const RAINBOW_RAW = [
+  '................',
+  '................',
   '.....RRRRRR.....',
-  '....RRWRRWRR....',   // 籽
   '...RRRRRRRRRR...',
-  '..RRWRRRRWRRRR..',
-  '..RRRRRRRRRRRR..',
-  '..RRRRWRRWRRRR..',
-  '...RRRRRRRRRR...',
-  '....RRWRRWRR....',
-  '.....RRRRRR.....',
-  '......RRRR......',
+  '..RROOOOOOOORR..',
+  '..OOYYYYYYYYOO..',
+  '..OYYGGGGGGYYO..',
+  '..YGGBBBBBBGGY..',
+  '..GBBLLLLLLBBG..',
+  '..BLLPPPPPPLLB..',
+  '..LPPPPPPPPPPL..',
+  '................',
+  '.WWW.......WWW..',
+  'WWWWW.....WWWWW.',
   '................',
   '................',
 ]
-const LEVEL_STRAWBERRY = {
-  id: 'strawberry-16',
-  name: '草莓',
-  category: 'food',
+const LEVEL_RAINBOW = {
+  id: 'rainbow-16',
+  name: '小彩虹',
+  category: 'abstract',
   size: 16,
-  colors: [COLORS.red, COLORS.darkGreen, COLORS.white],
-  grid: parseGrid(STRAWBERRY_RAW, {
-    '.': null, R: 'red', G: 'darkGreen', W: 'white',
+  colors: [COLORS.red, COLORS.orange, COLORS.yellow, COLORS.green, COLORS.blue, COLORS.purple, COLORS.white],
+  grid: parseGrid(RAINBOW_RAW, {
+    '.': null, R: 'red', O: 'orange', Y: 'yellow', G: 'green', B: 'blue', L: 'purple', P: 'purple', W: 'white',
   }),
 }
 
-// 冰淇淋
-const ICECREAM_RAW = [
-  '................',
-  '.....PPPPPP.....',
-  '....PPPPPPPP....',   // 粉球
-  '....PPCCCCPP....',
-  '...WWWWWWWWWW...',   // 白球
-  '...WWWWWWWWWW...',
-  '...WWWWWWWWWW...',
-  '....YYYYYYYY....',   // 蛋筒
-  '.....YYYYYY.....',
-  '.....YXXXXY.....',   // 网格
-  '.....YXXXXY.....',
-  '......YXXY......',
-  '......YXXY......',
-  '.......YY.......',
-  '................',
-  '................',
-]
-const LEVEL_ICECREAM = {
-  id: 'icecream-16',
-  name: '冰淇淋',
-  category: 'food',
-  size: 16,
-  colors: [COLORS.pink, COLORS.cream, COLORS.white, COLORS.yellow, COLORS.brown],
-  grid: parseGrid(ICECREAM_RAW, {
-    '.': null, P: 'pink', C: 'cream', W: 'white', Y: 'yellow', X: 'brown',
-  }),
-}
-
-// 蛋糕
-const CAKE_RAW = [
-  '................',
-  '.......R........',   // 蜡烛
-  '.......R........',
-  '......YYY.......',
-  '..WWWWWWWWWWWW..',   // 奶油
-  '..PPPPPPPPPPPP..',
-  '..PPPPPPPPPPPP..',
-  '..RRRRRRRRRRRR..',   // 蛋糕体上
-  '..CCCCCCCCCCCC..',
-  '..CCCCCCCCCCCC..',
-  '..CCCCCCCCCCCC..',
-  '..RRRRRRRRRRRR..',
-  '..CCCCCCCCCCCC..',
-  '..CCCCCCCCCCCC..',
-  '..CCCCCCCCCCCC..',
-  '................',
-]
-const LEVEL_CAKE = {
-  id: 'cake-16',
-  name: '生日蛋糕',
-  category: 'food',
-  size: 16,
-  colors: [COLORS.red, COLORS.yellow, COLORS.white, COLORS.pink, COLORS.cream],
-  grid: parseGrid(CAKE_RAW, {
-    '.': null, R: 'red', Y: 'yellow', W: 'white', P: 'pink', C: 'cream',
-  }),
-}
-
-// 汉堡
-const BURGER_RAW = [
-  '................',
-  '.....YYYYYY.....',   // 上层面包
-  '....YYWYWYWY....',
-  '....YYYYYYYY....',
-  '...GGGGGGGGGG...',   // 生菜
-  '...RRRRRRRRRR...',   // 牛肉
-  '...RRRRRRRRRR...',
-  '...CCCCCCCCCC...',   // 奶酪
-  '....YYYYYYYY....',   // 下层面包
-  '.....YYYYYY.....',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-  '................',
-]
-const LEVEL_BURGER = {
-  id: 'burger-16',
-  name: '汉堡',
-  category: 'food',
-  size: 16,
-  colors: [COLORS.yellow, COLORS.white, COLORS.green, COLORS.red, COLORS.cream],
-  grid: parseGrid(BURGER_RAW, {
-    '.': null, Y: 'yellow', W: 'white', G: 'green', R: 'red', C: 'cream',
-  }),
-}
-
-// 甜甜圈
-const DONUT_RAW = [
-  '................',
-  '................',
-  '....PPPPPPPP....',
-  '...PPRPYPPBPP...',   // 糖粒
-  '..PPPPPPPPPPPP..',
-  '..PPCCCCCCCCPP..',
-  '.GPPCCCCCCCCPPY.',
-  '.PYPCCCCCCCCPPP.',   // 洞
-  '.PPPCCCCCCCCPPR.',
-  '.BPPCCCCCCCCPPP.',
-  '..PPCCCCCCCCPP..',
-  '..PPPPPPPPPPPP..',
-  '...PPGPBPRPPP...',
-  '....PPPPPPPP....',
-  '................',
-  '................',
-]
-const LEVEL_DONUT = {
-  id: 'donut-16',
-  name: '甜甜圈',
-  category: 'food',
-  size: 16,
-  colors: [COLORS.pink, COLORS.cream, COLORS.red, COLORS.yellow, COLORS.green, COLORS.blue],
-  grid: parseGrid(DONUT_RAW, {
-    '.': null, P: 'pink', C: 'cream', R: 'red', Y: 'yellow', G: 'green', B: 'blue',
-  }),
-}
-
-// 西瓜
-const WATERMELON_RAW = [
-  '................',
-  '................',
-  '.....GGGGGGG....',
-  '...GGGGGGGGGGG..',
-  '..GWWWWWWWWWWWG.',
-  '.GWWRRRRRRRRWWG.',
-  '.GWRRRRKRRRRRWG.',   // 籽
-  '.GWRRKRRRRRKRWG.',
-  '.GWRRRRRRRKRRWG.',
-  '.GWRRRRKRRRRRWG.',
-  '..GWRRRRRRRRWG..',
-  '...GWWWWWWWWG...',
-  '....GGGGGGGG....',
-  '................',
-  '................',
-  '................',
-]
-const LEVEL_WATERMELON = {
-  id: 'watermelon-16',
-  name: '西瓜',
-  category: 'food',
-  size: 16,
-  colors: [COLORS.darkGreen, COLORS.white, COLORS.red, COLORS.black],
-  grid: parseGrid(WATERMELON_RAW, {
-    '.': null, G: 'darkGreen', W: 'white', R: 'red', K: 'black',
-  }),
-}
-
-// ---------------- 天空类 16×16 ----------------
-
-// 太阳
+// 太阳（笑脸太阳）
 const SUN_RAW = [
   '................',
   '.......Y........',
@@ -488,11 +216,11 @@ const SUN_RAW = [
   '...Y.......Y....',
   '.....YYYYYY.....',
   '....YOOOOOOY....',
-  '..YYOOKKKKOOYY..',   // 眼睛
   '..YYOOKKKKOOYY..',
-  'Y...OOOPPOOO....Y',   // 腮红
+  'Y..YOOKKKKOOY..Y',
+  '...OOOPPPPOO....',
   '..YYOOOOOOOOYY..',
-  '....YOOKKKOOY...',   // 微笑
+  '....YOOKKKOOY...',
   '.....YOOOOOY....',
   '.....YYYYYY.....',
   '...Y.......Y....',
@@ -516,10 +244,10 @@ const MOON_RAW = [
   '.......WWWW.....',
   '.....WWWWWWWW...',
   '....WWWWWWWWW...',
-  '...WWWWWWWKK....',   // 眼合上笑脸
+  '...WWWWWWWKK....',
   '...WWWWWWWKK....',
   '..WWWWWWWWWWW...',
-  '..WWWWWWWWWKKK..',   // 弯嘴
+  '..WWWWWWWWWKKK..',
   '..WWWWWWWWWWW...',
   '...WWWWWWWWWW...',
   '...WWWWWWWWW....',
@@ -548,10 +276,10 @@ const CLOUD_RAW = [
   '..WWWWWKKWWKKW..',
   '.WWWWWWKKWWKKWW.',
   '.WWWWWWWWWWWWWW.',
-  '..WWWPPWWWWPPWW.',   // 腮红
+  '..WWWPPWWWWPPWW.',
   '...WWWWWWWWWW...',
   '................',
-  '..S.S..S..S.S...',   // 雨滴
+  '..S.S..S..S.S...',
   '.S.S.S.S.S.S.S..',
   '................',
   '................',
@@ -568,158 +296,98 @@ const LEVEL_CLOUD = {
   }),
 }
 
-// 流星
-const STAR_RAW = [
+// 西瓜（切片，绿皮/白瓤边/红瓤/黑籽）
+const WATERMELON_RAW = [
   '................',
   '................',
-  '.......YY.......',
-  '......YYYY......',
-  '.YYYYYYYYYYYYY..',
-  '..YYYOOOOOOYYY..',
-  '...YYOOOOOOYY...',
-  '....YYYOOYYY....',
-  '...YYYYYYYYYY...',
-  '..YYYYYYYYYYYY..',
-  '.YYYYYYYYYYYYY..',
-  '..YYYYYYYYYYY...',
-  '...YYYYYYYYYY...',
-  '.....YY..YY.....',
+  '.....GGGGGGG....',
+  '...GGGGGGGGGGG..',
+  '..GWWWWWWWWWWWG.',
+  '.GWWRRRRRRRRWWG.',
+  '.GWRRRRKRRRRRWG.',
+  '.GWRRKRRRRRKRWG.',
+  '.GWRRRRRRRKRRWG.',
+  '.GWRRRRKRRRRRWG.',
+  '..GWRRRRRRRRWG..',
+  '...GWWWWWWWWG...',
+  '....GGGGGGGG....',
   '................',
-  '................',
-]
-const LEVEL_STAR = {
-  id: 'star-16',
-  name: '闪耀之星',
-  category: 'sky',
-  size: 16,
-  colors: [COLORS.yellow, COLORS.orange],
-  grid: parseGrid(STAR_RAW, { '.': null, Y: 'yellow', O: 'orange' }),
-}
-
-// ---------------- 抽象/几何类 16×16 ----------------
-
-// 爱心
-const HEART_RAW = [
-  '................',
-  '................',
-  '...RR......RR...',
-  '..RPPR....RPPR..',
-  '.RPPPPR..RPPPPR.',
-  '.RPPPPRRRRPPPPR.',
-  '.RPPPPWWWWPPPPR.',
-  '.RPPPPPPPPPPPPR.',
-  '..RPPPPPPPPPPR..',
-  '...RPPPPPPPPR...',
-  '....RPPPPPPR....',
-  '.....RPPPPR.....',
-  '......RPPR......',
-  '.......RR.......',
   '................',
   '................',
 ]
-const LEVEL_HEART = {
-  id: 'heart-16',
-  name: '爱心',
-  category: 'abstract',
+const LEVEL_WATERMELON = {
+  id: 'watermelon-16',
+  name: '西瓜',
+  category: 'food',
   size: 16,
-  colors: [COLORS.red, COLORS.pink, COLORS.white],
-  grid: parseGrid(HEART_RAW, {
-    '.': null, R: 'red', P: 'pink', W: 'white',
+  colors: [COLORS.darkGreen, COLORS.white, COLORS.red, COLORS.black],
+  grid: parseGrid(WATERMELON_RAW, {
+    '.': null, G: 'darkGreen', W: 'white', R: 'red', K: 'black',
   }),
 }
 
-// 花朵
-const FLOWER_RAW = [
+// 甜甜圈（粉糖霜 + 奶油底 + 彩色糖粒）
+const DONUT_RAW = [
   '................',
   '................',
-  '......PPPP......',
-  '.....PPPPPP.....',
-  '...PPPPYYPPPP...',   // 花瓣
-  '..PPPPYYYYPPPP..',
-  '..PPPYYWWYYPPP..',
-  '..PPPYYWWYYPPP..',
-  '..PPPPYYYYPPPP..',
-  '...PPPPYYPPPP...',
-  '.....PPPPPP.....',
-  '......PPPP......',
-  '......GGGG......',   // 茎
+  '....PPPPPPPP....',
+  '...PPRPYPPBPP...',
+  '..PPPPPPPPPPPP..',
+  '..PPCCCCCCCCPP..',
+  '.GPPCCCCCCCCPPY.',
+  '.PYPCCCCCCCCPPP.',
+  '.PPPCCCCCCCCPPR.',
+  '.BPPCCCCCCCCPPP.',
+  '..PPCCCCCCCCPP..',
+  '..PPPPPPPPPPPP..',
+  '...PPGPBPRPPP...',
+  '....PPPPPPPP....',
+  '................',
+  '................',
+]
+const LEVEL_DONUT = {
+  id: 'donut-16',
+  name: '甜甜圈',
+  category: 'food',
+  size: 16,
+  colors: [COLORS.pink, COLORS.cream, COLORS.red, COLORS.yellow, COLORS.green, COLORS.blue],
+  grid: parseGrid(DONUT_RAW, {
+    '.': null, P: 'pink', C: 'cream', R: 'red', Y: 'yellow', G: 'green', B: 'blue',
+  }),
+}
+
+// 草莓（简洁版：绿蒂 + 红体 + 白籽）
+const STRAWBERRY_RAW = [
+  '................',
+  '......GGGG......',
   '.....GGGGGG.....',
   '....GG....GG....',
-  '................',
-]
-const LEVEL_FLOWER = {
-  id: 'flower-16',
-  name: '小花朵',
-  category: 'abstract',
-  size: 16,
-  colors: [COLORS.pink, COLORS.yellow, COLORS.white, COLORS.green],
-  grid: parseGrid(FLOWER_RAW, {
-    '.': null, P: 'pink', Y: 'yellow', W: 'white', G: 'green',
-  }),
-}
-
-// 彩虹
-const RAINBOW_RAW = [
-  '................',
-  '................',
   '.....RRRRRR.....',
+  '....RRWRRWRR....',
   '...RRRRRRRRRR...',
-  '..RROOOOOOOORR..',
-  '..OOYYYYYYYYOO..',
-  '..OYYGGGGGGYYO..',
-  '..YGGBBBBBBGGY..',
-  '..GBBLLLLLLBBG..',
-  '..BLLPPPPPPLLB..',
-  '..LPPPPPPPPPPL..',
-  '................',
-  '.WWW.......WWW..',   // 云朵
-  'WWWWW.....WWWWW.',
+  '..RRWRRRRWRRRR..',
+  '..RRRRRRRRRRRR..',
+  '..RRRRWRRWRRRR..',
+  '...RRRRRRRRRR...',
+  '....RRWRRWRR....',
+  '.....RRRRRR.....',
+  '......RRRR......',
   '................',
   '................',
 ]
-const LEVEL_RAINBOW = {
-  id: 'rainbow-16',
-  name: '小彩虹',
-  category: 'abstract',
+const LEVEL_STRAWBERRY = {
+  id: 'strawberry-16',
+  name: '草莓',
+  category: 'food',
   size: 16,
-  colors: [COLORS.red, COLORS.orange, COLORS.yellow, COLORS.green, COLORS.blue, COLORS.purple, COLORS.white],
-  grid: parseGrid(RAINBOW_RAW, {
-    '.': null, R: 'red', O: 'orange', Y: 'yellow', G: 'green', B: 'blue', L: 'purple', P: 'purple', W: 'white',
-  }),
-}
-
-// 笑脸
-const SMILEY_RAW = [
-  '................',
-  '................',
-  '.....YYYYYY.....',
-  '...YYYYYYYYYY...',
-  '..YYYYYYYYYYYY..',
-  '.YYKKYYYYYYKKYY.',   // 眼睛
-  '.YYKKYYYYYYKKYY.',
-  '.YYYYYYYYYYYYYY.',
-  '.YYPPYYYYYYPPYY.',   // 腮红
-  '.YYYYKKKKKKYYYY.',   // 笑嘴
-  '..YYYYKKKKYYYY..',
-  '..YYYYYYYYYYYY..',
-  '...YYYYYYYYYY...',
-  '.....YYYYYY.....',
-  '................',
-  '................',
-]
-const LEVEL_SMILEY = {
-  id: 'smiley-16',
-  name: '大笑脸',
-  category: 'abstract',
-  size: 16,
-  colors: [COLORS.yellow, COLORS.black, COLORS.pink],
-  grid: parseGrid(SMILEY_RAW, {
-    '.': null, Y: 'yellow', K: 'black', P: 'pink',
+  colors: [COLORS.red, COLORS.darkGreen, COLORS.white],
+  grid: parseGrid(STRAWBERRY_RAW, {
+    '.': null, R: 'red', G: 'darkGreen', W: 'white',
   }),
 }
 
 // ==================================================================
-// 中/大型关卡（32×32 / 48×48 / 64×64）—— 手工调过的几何构造
+// 中/大型关卡（32×32 / 64×64）—— 手工调过的几何构造
 // ==================================================================
 
 function emptyGrid(size) {
@@ -763,7 +431,7 @@ function fillHeart(grid, cx, cy, size, colorKey) {
   }
 }
 
-// ---- 32×32 大爱心（层次色，粉→红→白）----
+// ---- 32×32 大爱心 ----
 function makeBigHeartLevel() {
   const size = 32
   const g = emptyGrid(size)
@@ -782,12 +450,11 @@ function makeBigHeartLevel() {
   }
 }
 
-// ---- 32×32 大花朵（8 瓣，中心黄）----
+// ---- 32×32 大花朵 ----
 function makeBigFlowerLevel() {
   const size = 32
   const g = emptyGrid(size)
   const cx = 16, cy = 16
-  // 8 瓣花
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2
     const px = Math.round(cx + Math.cos(a) * 9)
@@ -795,7 +462,6 @@ function makeBigFlowerLevel() {
     fillDisk(g, px, py, 5, 'pink')
     fillDisk(g, px, py, 3, 'cheekPink')
   }
-  // 中心
   fillDisk(g, cx, cy, 4, 'yellow')
   fillDisk(g, cx, cy, 2, 'orange')
   return {
@@ -808,151 +474,49 @@ function makeBigFlowerLevel() {
   }
 }
 
-// ---- 32×32 水母 ----
-function makeJellyfishLevel() {
+// ---- 32×32 甜甜圈 ----
+function makeBigDonutLevel() {
   const size = 32
   const g = emptyGrid(size)
-  // 顶部半圆帽
-  for (let y = 6; y < 18; y++) {
-    for (let x = 6; x < 26; x++) {
-      const dx = x - 16, dy = y - 16
-      if (dx * dx + dy * dy <= 100 && y < 18) g[y][x] = 'lavender'
-    }
-  }
-  // 帽子高光
-  for (let y = 8; y < 12; y++) {
-    for (let x = 10; x < 20; x++) {
-      const dx = x - 16, dy = y - 16
-      if (dx * dx + dy * dy <= 30) g[y][x] = 'purple'
-    }
-  }
-  // 眼睛
-  g[13][12] = 'white'; g[13][13] = 'white'
-  g[13][19] = 'white'; g[13][20] = 'white'
-  g[14][13] = 'black'; g[14][20] = 'black'
-  // 腮红
-  g[15][10] = 'pink'; g[15][22] = 'pink'
-  // 触手（5 条波浪）
-  const tentX = [8, 12, 16, 20, 24]
-  for (const tx of tentX) {
-    for (let y = 18; y < 30; y++) {
-      const wave = Math.round(Math.sin((y - 18) * 0.9) * 1.2)
-      const xx = tx + wave
-      if (xx >= 0 && xx < size) g[y][xx] = 'lavender'
-      if (xx + 1 < size) g[y][xx + 1] = 'lavender'
-    }
-  }
-  return {
-    id: 'jellyfish-32',
-    name: '小水母',
-    category: 'animal',
-    size,
-    colors: [COLORS.lavender, COLORS.purple, COLORS.white, COLORS.black, COLORS.pink],
-    grid: g,
-  }
-}
-
-// ---- 32×32 独角兽头 ----
-function makeUnicornLevel() {
-  const size = 32
-  const g = emptyGrid(size)
-  // 头（白色椭圆）
-  for (let y = 8; y < 26; y++) {
-    for (let x = 4; x < 28; x++) {
-      const dx = (x - 16) / 12
-      const dy = (y - 17) / 9
-      if (dx * dx + dy * dy <= 1) g[y][x] = 'white'
-    }
-  }
-  // 头顶飘逸鬃毛（粉紫）
-  const maneStripes = [
-    [4, 8, 'pink'], [4, 9, 'pink'], [3, 10, 'purple'],
-    [2, 11, 'purple'], [2, 12, 'blue'], [1, 13, 'blue'],
-    [2, 14, 'teal'], [3, 15, 'teal'],
+  // 甜甜圈本体
+  fillDisk(g, 16, 16, 14, 'darkBrown')
+  fillDisk(g, 16, 16, 13, 'cream')
+  // 粉糖霜
+  fillRing(g, 16, 16, 13, 7, 'pink')
+  // 中心洞
+  fillDisk(g, 16, 16, 7, null)
+  // 洞的边
+  fillRing(g, 16, 16, 7, 6, 'darkBrown')
+  // 糖粒
+  const sprinkles = [
+    [10, 9, 'red'], [22, 10, 'yellow'], [8, 15, 'blue'],
+    [24, 15, 'green'], [12, 22, 'purple'], [20, 22, 'orange'],
+    [16, 7, 'white'], [9, 21, 'red'], [23, 20, 'blue'],
+    [14, 24, 'yellow'], [19, 8, 'green'], [11, 12, 'purple'],
+    [21, 12, 'white'], [18, 23, 'red'], [13, 8, 'orange'],
   ]
-  for (const [y, x, c] of maneStripes) {
-    if (g[y] && g[y][x] !== undefined) g[y][x] = c
-    if (g[y] && g[y][x + 1] !== undefined && g[y][x + 1] === 'white') g[y][x + 1] = c
-  }
-  // 独角（金色三角）
-  for (let d = 0; d < 5; d++) {
-    for (let x = 15 - d; x <= 16 + d; x++) {
-      const y = 8 - d
-      if (y >= 0 && x >= 0 && x < size) g[y][x] = 'yellow'
-    }
-  }
-  // 眼睛
-  g[15][11] = 'black'; g[15][12] = 'black'
-  g[15][19] = 'black'; g[15][20] = 'black'
-  g[14][12] = 'white'; g[14][19] = 'white'
-  // 腮红
-  g[18][8] = 'pink'; g[18][9] = 'pink'
-  g[18][22] = 'pink'; g[18][23] = 'pink'
-  // 微笑
-  g[20][14] = 'black'; g[20][15] = 'black'
-  g[20][16] = 'black'; g[20][17] = 'black'
-  g[19][13] = 'black'; g[19][18] = 'black'
-  return {
-    id: 'unicorn-32',
-    name: '独角兽',
-    category: 'animal',
-    size,
-    colors: [COLORS.white, COLORS.pink, COLORS.purple, COLORS.blue, COLORS.teal, COLORS.yellow, COLORS.black],
-    grid: g,
-  }
-}
-
-// ---- 32×32 大草莓 ----
-function makeBigStrawberryLevel() {
-  const size = 32
-  const g = emptyGrid(size)
-  // 蒂
-  for (let y = 3; y < 8; y++) {
-    for (let x = 12; x < 20; x++) {
-      const dx = x - 16, dy = y - 5
-      if (Math.abs(dx) + Math.abs(dy) <= 5) g[y][x] = 'darkGreen'
-    }
-  }
-  // 主体（水滴形）
-  for (let y = 7; y < 30; y++) {
-    for (let x = 4; x < 28; x++) {
-      const dx = (x - 16) / 11
-      const dy = (y - 15) / 13
-      const d = dx * dx + dy * dy
-      if (d <= 1 && y >= 7) g[y][x] = 'red'
-    }
-  }
-  // 底部尖
-  for (let y = 26; y < 30; y++) {
-    for (let x = 14; x < 18; x++) {
-      const dx = x - 16
-      const spread = 4 - (y - 26)
-      if (Math.abs(dx) <= spread) g[y][x] = 'red'
-    }
-  }
-  // 籽（白点）
-  const seeds = [
-    [10, 12], [11, 18], [13, 14], [13, 20], [15, 10], [15, 16], [15, 22],
-    [17, 12], [17, 18], [19, 14], [19, 20], [21, 12], [21, 18], [23, 15],
-  ]
-  for (const [y, x] of seeds) {
-    if (g[y] && g[y][x] === 'red') g[y][x] = 'white'
+  for (const [y, x, c] of sprinkles) {
+    if (g[y] && g[y][x] === 'pink') g[y][x] = c
+    if (g[y] && g[y][x + 1] === 'pink') g[y][x + 1] = c
   }
   return {
-    id: 'big-strawberry-32',
-    name: '大草莓',
+    id: 'big-donut-32',
+    name: '大甜甜圈',
     category: 'food',
     size,
-    colors: [COLORS.red, COLORS.darkGreen, COLORS.white],
+    colors: [
+      COLORS.darkBrown, COLORS.cream, COLORS.pink,
+      COLORS.red, COLORS.yellow, COLORS.blue,
+      COLORS.green, COLORS.purple, COLORS.orange, COLORS.white,
+    ],
     grid: g,
   }
 }
 
-// ---- 64×64 星空（只画月亮 + 山峰 + 星星，不铺满背景，让 board 底色透出来）----
+// ---- 64×64 星空 ----
 function makeStarrySkyLevel() {
   const size = 64
   const g = emptyGrid(size)
-  // 山峰轮廓（只画山，不铺整个下半部）
   const peaks = [[12, 40, 8], [32, 34, 12], [50, 42, 7]]
   for (const [cx, top, w] of peaks) {
     for (let d = 0; d <= w; d++) {
@@ -962,14 +526,11 @@ function makeStarrySkyLevel() {
       }
     }
   }
-  // 底部一条水平线连接三座山
   for (let x = 0; x < size; x++) {
     for (let y = 55; y < size; y++) g[y][x] = 'darkBlue'
   }
-  // 大月亮
   fillDisk(g, 48, 12, 6, 'cream')
   fillDisk(g, 46, 11, 2, 'white')
-  // 星星（十字光芒）
   const stars = [
     [4, 6], [8, 4], [12, 8], [16, 3], [20, 7], [24, 5], [28, 9],
     [34, 4], [38, 8], [42, 6], [52, 5], [56, 8], [60, 4],
@@ -994,80 +555,29 @@ function makeStarrySkyLevel() {
   }
 }
 
-// ---- 64×64 海底世界（不铺满水，只画核心元素）----
-function makeOceanLevel() {
-  const size = 64
-  const g = emptyGrid(size)
-  // 顶部浪线（波浪形海面）
-  for (let x = 0; x < size; x++) {
-    const wave = 6 + Math.round(Math.sin(x * 0.35) * 2)
-    for (let y = 0; y < wave; y++) g[y][x] = 'sky'
-    g[wave][x] = 'blue'
-    if (wave + 1 < size) g[wave + 1][x] = 'blue'
-  }
-  // 沙底
-  for (let y = 56; y < size; y++) {
-    for (let x = 0; x < size; x++) g[y][x] = 'beige'
-  }
-  // 三条鱼
-  const fishes = [
-    [16, 22, 'orange'], [40, 32, 'yellow'], [24, 44, 'pink'],
-  ]
-  for (const [cx, cy, c] of fishes) {
-    fillDisk(g, cx, cy, 3, c)
-    if (g[cy] && g[cy][cx + 4] !== undefined) g[cy][cx + 4] = c
-    if (g[cy - 1] && g[cy - 1][cx + 5] !== undefined) g[cy - 1][cx + 5] = c
-    if (g[cy + 1] && g[cy + 1][cx + 5] !== undefined) g[cy + 1][cx + 5] = c
-    if (g[cy - 1] && g[cy - 1][cx - 1] !== undefined) g[cy - 1][cx - 1] = 'black'
-  }
-  // 海草
-  for (let y = 45; y < 56; y++) {
-    const wave = Math.round(Math.sin((y - 45) * 0.6) * 1)
-    g[y][8 + wave] = 'green'
-    g[y][9 + wave] = 'green'
-    g[y][50 + wave] = 'darkGreen'
-    g[y][51 + wave] = 'darkGreen'
-  }
-  // 气泡
-  const bubbles = [[10, 8], [12, 12], [11, 16], [52, 10], [54, 14]]
-  for (const [x, y] of bubbles) {
-    if (g[y] && g[y][x] !== undefined) g[y][x] = 'white'
-    if (g[y] && g[y][x + 1] !== undefined) g[y][x + 1] = 'white'
-  }
-  return {
-    id: 'ocean-64',
-    name: '海底世界',
-    category: 'animal',
-    size,
-    colors: [COLORS.sky, COLORS.blue, COLORS.beige, COLORS.orange, COLORS.yellow, COLORS.pink, COLORS.black, COLORS.green, COLORS.darkGreen, COLORS.white],
-    grid: g,
-  }
-}
-
 // ==================================================================
 // 汇总
 // ==================================================================
 
 const LEVELS = [
-  // 动物 —— 8 个 16×16
-  LEVEL_KITTY, LEVEL_PUPPY, LEVEL_BUNNY, LEVEL_PANDA,
-  LEVEL_PENGUIN, LEVEL_FROG, LEVEL_CHICK, LEVEL_DINO,
-  // 食物 —— 6 个 16×16
-  LEVEL_STRAWBERRY, LEVEL_ICECREAM, LEVEL_CAKE, LEVEL_BURGER,
-  LEVEL_DONUT, LEVEL_WATERMELON,
-  // 天空 —— 3 个 16×16
-  LEVEL_SUN, LEVEL_MOON, LEVEL_CLOUD, LEVEL_STAR,
-  // 抽象 —— 4 个 16×16
-  LEVEL_HEART, LEVEL_FLOWER, LEVEL_RAINBOW, LEVEL_SMILEY,
-  // 中型 32×32
+  // 16×16
+  LEVEL_HEART,
+  LEVEL_SMILEY,
+  LEVEL_STAR,
+  LEVEL_FLOWER,
+  LEVEL_SUN,
+  LEVEL_MOON,
+  LEVEL_CLOUD,
+  LEVEL_RAINBOW,
+  LEVEL_WATERMELON,
+  LEVEL_STRAWBERRY,
+  LEVEL_DONUT,
+  // 32×32
   makeBigHeartLevel(),
   makeBigFlowerLevel(),
-  makeJellyfishLevel(),
-  makeUnicornLevel(),
-  makeBigStrawberryLevel(),
-  // 大型 64×64
+  makeBigDonutLevel(),
+  // 64×64
   makeStarrySkyLevel(),
-  makeOceanLevel(),
 ]
 
 function getLevelById(id) {
@@ -1087,7 +597,6 @@ function countCellsByColor(level) {
 
 // 关卡分类元数据（供 levels 页做主题 tab）
 const CATEGORIES = [
-  { key: 'animal',   label: '动物', icon: '🐱' },
   { key: 'food',     label: '食物', icon: '🍰' },
   { key: 'sky',      label: '天空', icon: '☀️' },
   { key: 'abstract', label: '抽象', icon: '❤' },
