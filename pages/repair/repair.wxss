@@ -31,7 +31,7 @@
 
 .toolbar {
   display: flex;
-  gap: 20rpx;
+  gap: 16rpx;
   padding: 8rpx 40rpx 20rpx;
   min-height: 40rpx;
 }
@@ -39,6 +39,9 @@
   padding: 12rpx 24rpx;
   border: 4rpx solid var(--color-outline);
   background: var(--color-panel);
+}
+.tool-btn-disabled {
+  opacity: 0.35;
 }
 .tool-btn-text {
   color: var(--color-ink);
@@ -72,58 +75,62 @@
 
 .tray-wrap {
   margin-top: auto;
-  padding: 32rpx 24rpx calc(env(safe-area-inset-bottom, 0) + 32rpx);
+  padding: 20rpx 20rpx calc(env(safe-area-inset-bottom, 0) + 24rpx);
   width: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-.tray-box {
-  background: #F5EFE4;
-  border: 4rpx solid #3A2E1F;
-  border-radius: 24rpx;
-  padding: 20rpx 24rpx;
-  min-width: 60%;
-  min-height: 100rpx;
+.tray-header {
+  margin-bottom: 12rpx;
+}
+.tray-label {
+  color: var(--color-ink-dim);
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  letter-spacing: 4rpx;
+  font-weight: 700;
+}
+
+/* 24 槽固定网格 —— 每行 12 个，共 2 行 */
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 52rpx);
+  gap: 8rpx;
+  padding: 12rpx 16rpx;
+  background: var(--color-panel);
+  border: 3rpx solid var(--color-outline);
+}
+.slot {
+  width: 52rpx;
+  height: 52rpx;
+  border: 2rpx solid var(--color-outline);
+  background: var(--color-bg-deep);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6rpx 12rpx rgba(0, 0, 0, 0.35);
+  transition: background-color 0.08s ease;
 }
-.tray-empty {
-  color: rgba(58, 46, 31, 0.65);
-  font-family: Menlo, Consolas, monospace;
-  font-size: 22rpx;
-  letter-spacing: 2rpx;
+.slot-empty {
+  background: var(--color-bg-deep);
 }
-.tray-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-  justify-content: center;
+.slot-selected {
+  background: var(--color-accent);
+  border-color: var(--color-accent-ink);
 }
-.tray-cell {
-  padding: 8rpx;
-  border-radius: 12rpx;
-  transition: transform 0.06s ease;
-}
-.tray-cell-active {
-  background: rgba(255, 217, 61, 0.35);
-  transform: translateY(-6rpx);
-}
-.tray-well {
-  width: 60rpx;
-  height: 60rpx;
-  border-radius: 12rpx;
-  border: 3rpx solid #3A2E1F;
-  box-shadow: inset -4rpx -6rpx 0 rgba(0, 0, 0, 0.35),
-    inset 4rpx 6rpx 0 rgba(255, 255, 255, 0.4);
+.slot-bead {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid rgba(0, 0, 0, 0.45);
+  box-shadow: inset -3rpx -4rpx 0 rgba(0, 0, 0, 0.35),
+    inset 3rpx 4rpx 0 rgba(255, 255, 255, 0.4);
 }
 
 .tip {
-  margin-top: 20rpx;
-  padding: 0 40rpx;
+  margin-top: 16rpx;
+  padding: 0 32rpx;
   color: var(--color-ink-dim);
   font-size: 22rpx;
   letter-spacing: 2rpx;
