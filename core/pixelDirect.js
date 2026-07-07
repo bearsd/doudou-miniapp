@@ -181,8 +181,54 @@ function pixelDirect(rgba, w, h, opts) {
   }
 }
 
+// 启发式判断：这张 RGBA 图是不是"像素画"（每格纯色的图）？
+// 依据：
+//   1. 独立颜色（量化到 32 一档后）少于 32 种
+//   2. 大部分相邻像素同色 —— 像素画同色区域连续，照片则不停变化
+// 阈值：颜色数 < 40 且同色邻居比率 > 0.85 → 像素画
+function isPixelArt(rgba, w, h) {
+  const cn = w * h
+  if (cn === 0) return false
+
+  // 1) 颜色数量（32 量化）
+  const colors = new Set()
+  const step = Math.max(1, Math.floor(Math.sqrt(cn) / 32))  // 采样约 1024 个像素
+  for (let y = 0; y < h; y += step) {
+    for (let x = 0; x < w; x += step) {
+      const off = (y * w + x) * 4
+      if (rgba[off + 3] < 96) continue
+      const q = (rgba[off] >> 5) * 65536 + (rgba[off + 1] >> 5) * 256 + (rgba[off + 2] >> 5)
+      colors.add(q)
+      if (colors.size > 80) return false  // 颜色太多，一定是照片
+    }
+  }
+  if (colors.size < 3) return false  // 太单调，可能是空白
+
+  // 2) 相邻像素同色比率（水平方向采样）
+  let same = 0, total = 0
+  const stepY = Math.max(1, Math.floor(h / 40))
+  for (let y = 0; y < h; y += stepY) {
+    let prevQ = -1
+    for (let x = 0; x < w; x++) {
+      const off = (y * w + x) * 4
+      if (rgba[off + 3] < 96) { prevQ = -1; continue }
+      const q = (rgba[off] >> 5) * 65536 + (rgba[off + 1] >> 5) * 256 + (rgba[off + 2] >> 5)
+      if (prevQ >= 0) {
+        total++
+        if (q === prevQ) same++
+      }
+      prevQ = q
+    }
+  }
+  if (total === 0) return false
+  const sameRatio = same / total
+
+  return colors.size < 40 && sameRatio > 0.82
+}
+
 module.exports = {
   pixelDirect,
   rgbToHex,
   findSnappedPaletteColor,
+  isPixelArt,
 }

@@ -1,11 +1,16 @@
 // pages/photo/photo.js —— 照片转拼豆 + 素材库
-const { pixelizeRGBA, pixelDirect } = require('../../core/index.js')
+const { pixelizeRGBA, pixelDirect, isPixelArt } = require('../../core/index.js')
 const { drawLevelThumbnail } = require('../../utils/thumbnail.js')
 const storage = require('../../utils/storage.js')
 const MANIFEST = require('../../images/levels/manifest.js')
 
 const SIZE_OPTIONS = [16, 32, 64]
 const COLOR_OPTIONS = [6, 12, 24]
+const MODE_LABELS = {
+  auto: '自动识别',
+  photo: '普通照片',
+  pixel: '像素画',
+}
 
 Page({
   data: {
@@ -16,12 +21,15 @@ Page({
     // ---------- 照片转拼豆 ----------
     step: 'pick',                // 'pick' | 'preview'
     sourceUri: '',
+    imageMode: 'auto',           // 'auto' | 'photo' | 'pixel'
+    detectedMode: '',            // 自动识别的结果（'photo' | 'pixel'）供 UI 展示
     size: 16,
     maxColors: 8,
     removeBg: true,
     enhance: true,
     sizeOptions: SIZE_OPTIONS,
     colorOptions: COLOR_OPTIONS,
+    modeLabels: MODE_LABELS,
     busy: false,
     busyText: '',
     previewName: '我的照片',
@@ -116,6 +124,13 @@ Page({
     this.setData({ enhance: !this.data.enhance }, () => this.runPixelize())
   },
 
+  onPickImageMode(e) {
+    const mode = e.currentTarget.dataset.mode
+    if (mode === this.data.imageMode) return
+    wx.vibrateShort({ type: 'light' })
+    this.setData({ imageMode: mode }, () => this.runPixelize())
+  },
+
   onNameChange(e) {
     this.setData({ previewName: e.detail.value })
   },
@@ -152,15 +167,39 @@ Page({
     try {
       const workSize = this.data.size * 2
       const rgba = await this.loadImageRGBA(this.data.sourceUri, workSize)
-      const { level } = pixelizeRGBA(rgba, workSize, workSize, {
-        size: this.data.size,
-        maxColors: this.data.maxColors,
-        removeBackground: this.data.removeBg,
-        enhance: this.data.enhance,
-      })
+
+      // 决定用哪个算法
+      let effectiveMode = this.data.imageMode
+      let detectedMode = ''
+      if (effectiveMode === 'auto') {
+        const isPixel = isPixelArt(rgba, workSize, workSize)
+        effectiveMode = isPixel ? 'pixel' : 'photo'
+        detectedMode = effectiveMode
+      }
+
+      let level
+      if (effectiveMode === 'pixel') {
+        // 像素画 → 直采（1:1 保色）
+        const res = pixelDirect(rgba, workSize, workSize, {
+          gridSize: this.data.size,
+          sampleMode: 'modal',
+          snapToPalette: true,
+          snapThreshold: 32,
+        })
+        level = res.level
+      } else {
+        // 普通照片 → K-means + 调色板映射 + 主体居中
+        const res = pixelizeRGBA(rgba, workSize, workSize, {
+          size: this.data.size,
+          maxColors: this.data.maxColors,
+          removeBackground: this.data.removeBg,
+          enhance: this.data.enhance,
+        })
+        level = res.level
+      }
       this.currentLevel = level
       await this.drawPreview(level)
-      this.setData({ busy: false, busyText: '' })
+      this.setData({ busy: false, busyText: '', detectedMode })
     } catch (e) {
       console.warn('[photo] pixelize failed', e)
       this.setData({ busy: false, busyText: '' })

@@ -73,6 +73,40 @@
       </view>
 
       <view class="row-config">
+        <text class="row-label">类型</text>
+        <view class="pill-row">
+          <view
+            class="pill {{imageMode === 'auto' ? 'pill-active' : ''}}"
+            data-mode="auto"
+            bindtap="onPickImageMode"
+            hover-class="none"
+          >
+            <text class="pill-text">自动</text>
+          </view>
+          <view
+            class="pill {{imageMode === 'photo' ? 'pill-active' : ''}}"
+            data-mode="photo"
+            bindtap="onPickImageMode"
+            hover-class="none"
+          >
+            <text class="pill-text">照片</text>
+          </view>
+          <view
+            class="pill {{imageMode === 'pixel' ? 'pill-active' : ''}}"
+            data-mode="pixel"
+            bindtap="onPickImageMode"
+            hover-class="none"
+          >
+            <text class="pill-text">像素画</text>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{imageMode === 'auto' && detectedMode}}" class="detected-hint">
+        <text>已识别为{{detectedMode === 'pixel' ? '像素画（直采）' : '普通照片（K-means）'}}</text>
+      </view>
+
+      <view class="row-config">
         <text class="row-label">网格</text>
         <view class="pill-row">
           <view

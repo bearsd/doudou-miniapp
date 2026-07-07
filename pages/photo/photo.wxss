@@ -286,6 +286,18 @@
   letter-spacing: 2rpx;
 }
 
+.detected-hint {
+  align-self: center;
+  padding: 6rpx 20rpx;
+  background: var(--color-mint);
+  color: #1E5B3D;
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+  border-radius: 999rpx;
+  margin-top: -8rpx;
+}
+
 .action-row {
   display: flex;
   gap: 16rpx;

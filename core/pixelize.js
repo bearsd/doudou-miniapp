@@ -208,6 +208,61 @@ const DEFAULTS = {
   removeBackground: true,
   bgThreshold: 55,
   enhance: true,
+  centerSubject: true,   // crop 前景 → 缩放到 subjectRatio 塞居中
+  subjectRatio: 0.76,    // 主体占最终画布的比例，四周留白
+}
+
+// 找前景像素的 bounding box。isFg = Uint8Array 长度 w*h。
+// 返回 { minX, minY, maxX, maxY } 闭区间，或 null（无前景）
+function boundingBox(isFg, w, h) {
+  let minX = w, minY = h, maxX = -1, maxY = -1
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!isFg[y * w + x]) continue
+      if (x < minX) minX = x
+      if (y < minY) minY = y
+      if (x > maxX) maxX = x
+      if (y > maxY) maxY = y
+    }
+  }
+  if (maxX < 0) return null
+  return { minX, minY, maxX, maxY }
+}
+
+// 把 rgba 里 isFg=1 的像素裁出来，等比缩放到 targetSize × targetSize 内部
+// 的 subjectRatio 区域，居中放到全新的 out 画布上（其余为透明）。
+// 返回新的 { rgba, isFg }（都在 targetSize × targetSize 上）
+function centerSubject(rgba, isFg, w, h, targetSize, subjectRatio) {
+  const bbox = boundingBox(isFg, w, h)
+  if (!bbox) return null
+  const bbw = bbox.maxX - bbox.minX + 1
+  const bbh = bbox.maxY - bbox.minY + 1
+  const subjectMax = targetSize * subjectRatio
+  const scale = Math.min(subjectMax / bbw, subjectMax / bbh)
+  const dstW = Math.round(bbw * scale)
+  const dstH = Math.round(bbh * scale)
+  const offX = Math.floor((targetSize - dstW) / 2)
+  const offY = Math.floor((targetSize - dstH) / 2)
+
+  const outRgba = new Uint8Array(targetSize * targetSize * 4)
+  const outFg = new Uint8Array(targetSize * targetSize)
+
+  // 最近邻缩放（K-means 之后还要过 blockAggregate,不需要昂贵的 bilinear）
+  for (let dy = 0; dy < dstH; dy++) {
+    for (let dx = 0; dx < dstW; dx++) {
+      const sx = Math.min(bbw - 1, Math.floor(dx / scale))
+      const sy = Math.min(bbh - 1, Math.floor(dy / scale))
+      const srcOff = ((bbox.minY + sy) * w + (bbox.minX + sx)) * 4
+      if (!isFg[(bbox.minY + sy) * w + (bbox.minX + sx)]) continue
+      const outOff = ((offY + dy) * targetSize + (offX + dx)) * 4
+      outRgba[outOff] = rgba[srcOff]
+      outRgba[outOff + 1] = rgba[srcOff + 1]
+      outRgba[outOff + 2] = rgba[srcOff + 2]
+      outRgba[outOff + 3] = 255
+      outFg[(offY + dy) * targetSize + (offX + dx)] = 1
+    }
+  }
+  return { rgba: outRgba, isFg: outFg }
 }
 
 // 主入口。入参：已经缩放到 workSize × workSize（一般是 size*2）的 RGBA 数组。
@@ -220,20 +275,39 @@ function pixelizeRGBA(rgba, workW, workH, opts) {
 
   const bg = cfg.removeBackground ? detectBackground(rgba, workW, workH) : null
 
-  const samples = []
-  const isFg = new Uint8Array(workW * workH)
+  // ==== 第一遍：分割前景 ====
+  let curRgba = rgba
+  let isFg = new Uint8Array(workW * workH)
   for (let y = 0; y < workH; y++) {
     for (let x = 0; x < workW; x++) {
       const off = (y * workW + x) * 4
-      const a = rgba[off + 3]
+      const a = curRgba[off + 3]
       if (a < cfg.alphaThreshold) continue
-      const r = rgba[off], g = rgba[off + 1], b = rgba[off + 2]
+      const r = curRgba[off], g = curRgba[off + 1], b = curRgba[off + 2]
       if (bg) {
         const d = perceptualDist(r, g, b, bg[0], bg[1], bg[2])
         if (d < cfg.bgThreshold) continue
       }
-      samples.push([r, g, b])
       isFg[y * workW + x] = 1
+    }
+  }
+
+  // ==== 主体居中 + 留白：把 bbox 缩放到 subjectRatio 塞回画布中央 ====
+  if (cfg.centerSubject) {
+    const centered = centerSubject(curRgba, isFg, workW, workH, workW, cfg.subjectRatio)
+    if (centered) {
+      curRgba = centered.rgba
+      isFg = centered.isFg
+    }
+  }
+
+  // ==== 第二遍：从 isFg / curRgba 收集样本 ====
+  const samples = []
+  for (let y = 0; y < workH; y++) {
+    for (let x = 0; x < workW; x++) {
+      if (!isFg[y * workW + x]) continue
+      const off = (y * workW + x) * 4
+      samples.push([curRgba[off], curRgba[off + 1], curRgba[off + 2]])
     }
   }
 
@@ -266,7 +340,7 @@ function pixelizeRGBA(rgba, workW, workH, opts) {
     for (let x = 0; x < workW; x++) {
       if (!isFg[y * workW + x]) continue
       const off = (y * workW + x) * 4
-      const r = rgba[off], g = rgba[off + 1], b = rgba[off + 2]
+      const r = curRgba[off], g = curRgba[off + 1], b = curRgba[off + 2]
       let best = 0
       let bestD = Infinity
       for (let c = 0; c < centroids.length; c++) {
