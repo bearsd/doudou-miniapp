@@ -154,8 +154,8 @@ function drawBead(ctx, x, y, size, hex, melted) {
 
 // 画一格空槽 —— 两层结构（跟参考图一致）：
 //   1. 整格背景：淡色方形铺满（无边框、无 pad）
-//   2. 中央深色圆坑：跟豆子一样大，颜色 = 豆子边框颜色（shade -45）
-// 视觉上像"拼豆板上有一个圆孔，看进去是底部的暗色"
+//   2. 中央深色凹坑：方形圆角（跟豆子形状一致），豆子大小
+// 视觉上像"拼豆板上有一个方形凹槽，看进去是底部的暗色"
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
   // 1) 整格淡色背景（主色 + 白色 65% 混合，保留色相不偏色）
   const bgHex = mixHex(hex, '#FFFFFF', 0.65)
@@ -164,15 +164,15 @@ function drawEmptySlot(ctx, x, y, cellSize, hex) {
 
   if (cellSize < 4) return
 
-  // 2) 中央深色圆坑
-  //    颜色 = 主色 shade(-45)，跟 drawBead 里未锁定豆子的外壳边框一致
-  //    尺寸 = 豆子大小 (0.66 → r=0.33)
-  const dotR = cellSize * 0.33
-  const cx = x + cellSize / 2
-  const cy = y + cellSize / 2
+  // 2) 中央方形圆角凹坑（跟豆子形状一致，方便豆子精准嵌合）
+  //    尺寸 = 豆子大小 0.66，圆角 = 豆子圆角比例 0.15
+  //    颜色 = 主色 shade(-45)，跟 drawBead 未锁定豆子的外壳边框一致
+  const dotSize = cellSize * 0.66
+  const dotX = x + (cellSize - dotSize) / 2
+  const dotY = y + (cellSize - dotSize) / 2
+  const dotRadius = dotSize * 0.15
   ctx.fillStyle = shade(hex, -45)
-  ctx.beginPath()
-  ctx.arc(cx, cy, dotR, 0, Math.PI * 2)
+  roundRectPath(ctx, dotX, dotY, dotSize, dotSize, dotRadius)
   ctx.fill()
 }
 
