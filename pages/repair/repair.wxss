@@ -156,12 +156,28 @@
     inset 4rpx 5rpx 6rpx rgba(90, 65, 30, 0.35);
 }
 .slot-selected {
-  transform: translateY(-8rpx) scale(1.1);
-  z-index: 2;
+  transform: translateY(-14rpx) scale(1.15);
+  z-index: 3;
+  animation: slot-pulse 0.9s ease-in-out infinite;
+}
+@keyframes slot-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 4rpx var(--color-accent),
+      0 10rpx 20rpx rgba(255, 158, 195, 0.6);
+  }
+  50% {
+    box-shadow:
+      0 0 0 8rpx var(--color-accent),
+      0 12rpx 28rpx rgba(255, 158, 195, 0.9);
+  }
+}
+.slot-selected .slot-bead {
+  transform: scale(1.12);
   box-shadow:
-    inset 3rpx 4rpx 6rpx rgba(90, 65, 30, 0.28),
-    0 8rpx 20rpx rgba(255, 158, 195, 0.55),
-    0 0 0 4rpx var(--color-accent);
+    inset -4rpx -5rpx 0 rgba(0, 0, 0, 0.22),
+    inset 4rpx 5rpx 0 rgba(255, 255, 255, 0.55),
+    0 6rpx 12rpx rgba(74, 58, 94, 0.35);
 }
 /* 豆子本身 —— 立体塑料珠 */
 .slot-bead {
@@ -183,9 +199,6 @@
   height: 24%;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
-}
-.slot-selected .slot-bead {
-  transform: scale(1.08);
 }
 
 .tip {

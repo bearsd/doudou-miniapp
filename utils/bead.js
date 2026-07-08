@@ -41,7 +41,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
 }
 
 // 画一颗豆子。x/y 是左上角；size 是边长；hex 是主色。
-// melted=true 时用融固定后的暗色调（豆子熨烫过的效果）
+// melted=true 表示 "已锁定/放对了" —— 用高饱和 + 明亮高光，跟错位豆形成对比
 function drawBead(ctx, x, y, size, hex, melted) {
   if (!hex) return
   const radius = size * 0.15
@@ -52,16 +52,17 @@ function drawBead(ctx, x, y, size, hex, melted) {
   const centerTop = y + (size - inset) / 2
   const centerBottom = y + (size + inset) / 2
 
-  const darkEdge = melted ? shade(hex, -20) : shade(hex, -35)
-  const topFace = melted ? shade(hex, 15) : shade(hex, 32)
-  const bottomFace = melted ? shade(hex, -20) : shade(hex, -28)
-  const leftFace = melted ? shade(hex, 5) : shade(hex, 12)
-  const rightFace = melted ? shade(hex, -10) : shade(hex, -15)
+  // melted (locked) → 更亮更立体；正常（错位）→ 稍暗一点
+  const darkEdge = melted ? shade(hex, -30) : shade(hex, -45)
+  const topFace = melted ? shade(hex, 50) : shade(hex, 22)
+  const bottomFace = melted ? shade(hex, -22) : shade(hex, -35)
+  const leftFace = melted ? shade(hex, 20) : shade(hex, 5)
+  const rightFace = melted ? shade(hex, -12) : shade(hex, -22)
 
-  // 1) 底部软阴影
-  if (!melted && size >= 6) {
-    const shadowOff = size * 0.05
-    ctx.fillStyle = 'rgba(74, 58, 94, 0.16)'
+  // 1) 底部软阴影（锁定豆更深，加强"浮起"感）
+  if (size >= 6) {
+    const shadowOff = size * (melted ? 0.08 : 0.04)
+    ctx.fillStyle = melted ? 'rgba(74, 58, 94, 0.3)' : 'rgba(74, 58, 94, 0.12)'
     roundRectPath(ctx, x + shadowOff, y + shadowOff * 1.5, size, size, radius)
     ctx.fill()
   }
@@ -125,10 +126,10 @@ function drawBead(ctx, x, y, size, hex, melted) {
 
   ctx.restore()
 
-  // 5) 左上斜三角高光斑
-  if (!melted && size >= 8) {
-    const hlSize = size * 0.28
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)'
+  // 5) 左上斜三角高光斑（锁定豆 → 更亮更大；错位豆 → 弱化）
+  if (size >= 8) {
+    const hlSize = size * (melted ? 0.36 : 0.24)
+    ctx.fillStyle = melted ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.28)'
     ctx.beginPath()
     ctx.moveTo(x + size * 0.15, y + size * 0.15)
     ctx.lineTo(x + size * 0.15 + hlSize, y + size * 0.15)
