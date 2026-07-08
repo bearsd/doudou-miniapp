@@ -344,6 +344,35 @@
   font-weight: 700;
   border-radius: 999rpx;
 }
+.modal-preview {
+  width: 380rpx;
+  height: 380rpx;
+  margin-top: 24rpx;
+  border-radius: 24rpx;
+  background: var(--color-board);
+  box-shadow: 0 6rpx 20rpx rgba(74, 58, 94, 0.25);
+}
+.modal-save-row {
+  margin-top: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  width: 100%;
+}
+.modal-save-btn {
+  padding: 20rpx 0;
+  text-align: center;
+  border-radius: 999rpx;
+  background: var(--color-panel-hi);
+  color: var(--color-ink);
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+.modal-save-btn-done {
+  background: var(--color-mint);
+  color: #1E5B3D;
+}
 .modal-btns {
   margin-top: 40rpx;
   display: flex;

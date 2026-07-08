@@ -65,6 +65,8 @@ Page({
     ironing: false,
     showCompletion: false,
     statsText: '',
+    previewUri: '',
+    artworkSaved: false,
     // 双指缩放/拖动
     scale: 1,
     tx: 0,
@@ -983,13 +985,18 @@ Page({
         () => {}  // 星芒自己会清 canvas
       )
       // 截屏和撒星并行；截完 800ms 后弹弹窗（让玩家看到闪光高潮）
-      const finish = () => {
+      const finish = (uri) => {
         if (this.destroyed) return
-        this.setData({ ironing: false, showCompletion: true })
+        this.setData({
+          ironing: false,
+          showCompletion: true,
+          previewUri: uri || '',
+          artworkSaved: false,
+        })
       }
-      this.captureArtwork().then(() => setTimeout(finish, 800), (e) => {
+      this.captureArtwork().then((uri) => setTimeout(() => finish(uri), 800), (e) => {
         console.warn('[game] capture artwork failed', e)
-        setTimeout(finish, 800)
+        setTimeout(() => finish(''), 800)
       })
     })
   },
@@ -1115,7 +1122,7 @@ Page({
               // 如果 saveFileSync 失败仍存 tempFilePath（可能过期，但至少这次能看）
             }
             const savedPath = targetPath
-            storage.saveArtwork({
+            const artwork = {
               id: 'aw-' + Date.now(),
               uri: savedPath,
               levelId: this.data.levelId,
@@ -1125,8 +1132,10 @@ Page({
               steps: this.completedSteps || 0,
               elapsedMs: this.completedElapsedMs || 0,
               createdAt: Date.now(),
-            })
-            resolve()
+            }
+            // 先记住数据（不立刻存），弹窗里让玩家点"保存到我的作品"再存
+            this._pendingArtwork = artwork
+            resolve(savedPath)
           },
           fail: reject,
         }, this)
@@ -1148,6 +1157,7 @@ Page({
     this.startTime = Date.now()
     const firstKey = this.level.colors[0] ? this.level.colors[0].key : ''
     this._activeKey = firstKey
+    this._pendingArtwork = null
     this.setData({
       placed: 0,
       showCompletion: false,
@@ -1157,6 +1167,8 @@ Page({
       ...this.buildActiveColorMeta(firstKey),
       tip: this.buildTip(firstKey, this.data.mirror, this.data.bucket),
       statsText: '',
+      previewUri: '',
+      artworkSaved: false,
     }, () => {
       this.refreshTraySourceRect(firstKey)
     })
@@ -1166,6 +1178,43 @@ Page({
 
   onExit() {
     wx.navigateBack()
+  },
+
+  // 完成弹窗里"保存到我的作品"
+  onSaveToGallery() {
+    if (this.data.artworkSaved) return
+    if (!this._pendingArtwork) {
+      wx.showToast({ title: '作品未生成', icon: 'none' })
+      return
+    }
+    storage.saveArtwork(this._pendingArtwork)
+    wx.vibrateShort({ type: 'light' })
+    audio.play('pop')
+    this.setData({ artworkSaved: true })
+    wx.showToast({ title: '已保存到我的作品', icon: 'success' })
+  },
+
+  // 完成弹窗里"存到手机相册"
+  onSaveToAlbum() {
+    if (!this.data.previewUri) {
+      wx.showToast({ title: '作品未生成', icon: 'none' })
+      return
+    }
+    wx.saveImageToPhotosAlbum({
+      filePath: this.data.previewUri,
+      success: () => wx.showToast({ title: '已存到相册', icon: 'success' }),
+      fail: (e) => {
+        if (e.errMsg && e.errMsg.indexOf('auth') >= 0) {
+          wx.openSetting({
+            success: (res) => {
+              if (res.authSetting['scope.writePhotosAlbum']) this.onSaveToAlbum()
+            },
+          })
+        } else {
+          wx.showToast({ title: '保存失败', icon: 'none' })
+        }
+      },
+    })
   },
 
   onShareAppMessage() {

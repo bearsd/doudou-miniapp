@@ -101,6 +101,30 @@
       <text class="modal-title">完成 !</text>
       <text class="modal-sub">共 {{total}} 颗豆子</text>
       <text wx:if="{{statsText}}" class="modal-stats">{{statsText}}</text>
+
+      <!-- 作品预览图 -->
+      <image
+        wx:if="{{previewUri}}"
+        class="modal-preview"
+        src="{{previewUri}}"
+        mode="aspectFit"
+        show-menu-by-longpress
+      ></image>
+
+      <!-- 保存/存相册两组次要按钮 -->
+      <view class="modal-save-row">
+        <view
+          class="modal-save-btn {{artworkSaved ? 'modal-save-btn-done' : ''}}"
+          bindtap="onSaveToGallery"
+          hover-class="none"
+        >
+          <text>{{artworkSaved ? '✓ 已保存到我的作品' : '保存到我的作品'}}</text>
+        </view>
+        <view class="modal-save-btn" bindtap="onSaveToAlbum" hover-class="none">
+          <text>存到手机相册</text>
+        </view>
+      </view>
+
       <view class="modal-btns">
         <view class="modal-btn" bindtap="onRestart" hover-class="none">
           <text>再拼一次</text>
