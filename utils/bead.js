@@ -89,36 +89,21 @@ function drawBead(ctx, x, y, size, hex, melted) {
   }
 }
 
-// 画一格空槽 —— 让每个色都能清晰识别
-// 之前 22% 淡底在灰白系照片下几乎不可见。新做法：
-//   - 用主色 45% 中饱和度做底（保证浅色也能看到）
-//   - 加主色 shade(-50) 的深色描边（1-2px）
-//   - 中心一个主色实心小圆点（用最饱和的原色）
+// 画一格空槽 —— 主色淡底 + 中央虚线圆点/环
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
-  const pad = Math.max(0.5, cellSize * 0.05)
-  const innerX = x + pad
-  const innerY = y + pad
-  const innerSize = cellSize - pad * 2
-
-  // 中饱和底
-  ctx.fillStyle = hexWithAlpha(hex, 0.45)
-  roundRectPath(ctx, innerX, innerY, innerSize, innerSize, cellSize * 0.28)
+  // 主色淡底
+  ctx.fillStyle = hexWithAlpha(hex, 0.22)
+  const pad = Math.max(0.5, cellSize * 0.06)
+  roundRectPath(ctx, x + pad, y + pad, cellSize - pad * 2, cellSize - pad * 2, cellSize * 0.28)
   ctx.fill()
-
-  // 深色描边（主色 shade -50 后的一小圈边）
-  if (cellSize >= 6) {
-    ctx.strokeStyle = shade(hex, -50)
-    ctx.lineWidth = Math.max(0.8, cellSize * 0.06)
-    ctx.stroke()
-  }
 
   if (cellSize < 8) return
 
-  // 中央实心小圆点 —— 用饱和的主色，视觉锚点
-  const dotSize = cellSize * 0.32
+  // 中央深色小圆点（不再是硬方块，圆润）
+  const dotSize = cellSize * 0.28
   const cx = x + cellSize / 2
   const cy = y + cellSize / 2
-  ctx.fillStyle = hex
+  ctx.fillStyle = hexWithAlpha(hex, 0.55)
   ctx.beginPath()
   ctx.arc(cx, cy, dotSize / 2, 0, Math.PI * 2)
   ctx.fill()
