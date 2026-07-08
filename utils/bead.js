@@ -152,85 +152,28 @@ function drawBead(ctx, x, y, size, hex, melted) {
   }
 }
 
-// 画一格空槽 —— "豆子的负空间"效果
-// 跟 drawBead 一样的方形圆角 + 4 梯形面，但光照颠倒（上暗下亮）产生"凹陷"感。
-// 底色 = 该格该放的豆子色的柔和淡化版，让玩家一眼看出该放什么色。
+// 画一格空槽 —— 两层结构（跟参考图一致）：
+//   1. 整格背景：淡色方形铺满（无边框、无 pad）
+//   2. 中央深色圆坑：跟豆子一样大，颜色 = 豆子边框颜色（shade -45）
+// 视觉上像"拼豆板上有一个圆孔，看进去是底部的暗色"
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
-  const radius = cellSize * 0.15
-  const insetRatio = 0.32
-  const inset = cellSize * insetRatio
-  const centerLeft = x + (cellSize - inset) / 2
-  const centerRight = x + (cellSize + inset) / 2
-  const centerTop = y + (cellSize - inset) / 2
-  const centerBottom = y + (cellSize + inset) / 2
+  // 1) 整格淡色背景（主色 + 白色 65% 混合，保留色相不偏色）
+  const bgHex = mixHex(hex, '#FFFFFF', 0.65)
+  ctx.fillStyle = bgHex
+  ctx.fillRect(x, y, cellSize, cellSize)
 
-  // 空槽底色：主色 + 白色 65% 混合。保持色相纯净不偏色，只是变浅。
-  // 白色区域会变成"更白"，粉色会变成"淡粉"，黑色会变成"浅灰"—— 各自对应。
-  const baseHex = mixHex(hex, '#FFFFFF', 0.65)
-  // 凹陷时光照反过来：上暗下亮左中右暗
-  const topFace = shade(baseHex, -12)     // 凹陷时顶部在阴影里 → 暗
-  const bottomFace = shade(baseHex, 18)   // 凹陷时底部反射光 → 亮
-  const leftFace = shade(baseHex, -8)
-  const rightFace = shade(baseHex, 6)
-  const edgeHex = shade(baseHex, -22)
+  if (cellSize < 4) return
 
-  // 1) 外壳（边缘暗色，让梯形接缝透出形成 X 感）
-  ctx.fillStyle = edgeHex
-  roundRectPath(ctx, x, y, cellSize, cellSize, radius)
-  ctx.fill()
-
-  // 2) 4 个梯形面 —— clip 到圆角内
-  ctx.save()
-  roundRectPath(ctx, x, y, cellSize, cellSize, radius)
-  ctx.clip()
-
-  const gap = Math.max(0.5, cellSize * 0.02)
-
-  // 上梯形（凹陷 → 暗）
-  ctx.fillStyle = topFace
+  // 2) 中央深色圆坑
+  //    颜色 = 主色 shade(-45)，跟 drawBead 里未锁定豆子的外壳边框一致
+  //    尺寸 = 豆子大小 (0.66 → r=0.33)
+  const dotR = cellSize * 0.33
+  const cx = x + cellSize / 2
+  const cy = y + cellSize / 2
+  ctx.fillStyle = shade(hex, -45)
   ctx.beginPath()
-  ctx.moveTo(x + gap, y + gap)
-  ctx.lineTo(x + cellSize - gap, y + gap)
-  ctx.lineTo(centerRight - gap * 0.7, centerTop - gap * 0.7)
-  ctx.lineTo(centerLeft + gap * 0.7, centerTop - gap * 0.7)
-  ctx.closePath()
+  ctx.arc(cx, cy, dotR, 0, Math.PI * 2)
   ctx.fill()
-
-  // 下梯形（凹陷 → 亮）
-  ctx.fillStyle = bottomFace
-  ctx.beginPath()
-  ctx.moveTo(x + gap, y + cellSize - gap)
-  ctx.lineTo(x + cellSize - gap, y + cellSize - gap)
-  ctx.lineTo(centerRight - gap * 0.7, centerBottom + gap * 0.7)
-  ctx.lineTo(centerLeft + gap * 0.7, centerBottom + gap * 0.7)
-  ctx.closePath()
-  ctx.fill()
-
-  // 左梯形
-  ctx.fillStyle = leftFace
-  ctx.beginPath()
-  ctx.moveTo(x + gap, y + gap)
-  ctx.lineTo(x + gap, y + cellSize - gap)
-  ctx.lineTo(centerLeft - gap * 0.7, centerBottom + gap * 0.7)
-  ctx.lineTo(centerLeft - gap * 0.7, centerTop - gap * 0.7)
-  ctx.closePath()
-  ctx.fill()
-
-  // 右梯形
-  ctx.fillStyle = rightFace
-  ctx.beginPath()
-  ctx.moveTo(x + cellSize - gap, y + gap)
-  ctx.lineTo(x + cellSize - gap, y + cellSize - gap)
-  ctx.lineTo(centerRight + gap * 0.7, centerBottom + gap * 0.7)
-  ctx.lineTo(centerRight + gap * 0.7, centerTop - gap * 0.7)
-  ctx.closePath()
-  ctx.fill()
-
-  // 3) 中心平台（凹陷底部，稍暗一点即可）
-  ctx.fillStyle = shade(baseHex, -15)
-  ctx.fillRect(centerLeft, centerTop, inset, inset)
-
-  ctx.restore()
 }
 
 // 两个 hex 按比例混合。t=0 完全用 a，t=1 完全用 b。
