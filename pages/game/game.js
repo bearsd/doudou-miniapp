@@ -198,22 +198,69 @@ Page({
     })
   },
 
-  // ------- 静态层：所有目标格的淡底 + 中心小圆点 -------
+  // ------- 静态层：所有目标格的空槽
+  // 有 activeKey 时：目标色 = active 的格子放大 + 亮，其他格子淡化 30%
   drawStaticLayer() {
     const ctx = this.ctxStatic
     if (!ctx) return
     const cell = this.cellCssPx
     const grid = this.level.grid
     const size = this.level.size
+    const active = this.data.activeKey
     ctx.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         const key = grid[r][c]
         if (!key) continue
         const hex = this.paletteByKey[key]
-        drawEmptySlot(ctx, c * cell, r * cell, cell, hex)
+        const isMatch = active && key === active
+        if (!active) {
+          drawEmptySlot(ctx, c * cell, r * cell, cell, hex)
+        } else if (isMatch) {
+          // 匹配当前选中色 —— 全饱和 + 加圆环高亮
+          this.drawHighlightedSlot(ctx, c * cell, r * cell, cell, hex)
+        } else {
+          // 不匹配 —— 淡化到 25%
+          ctx.save()
+          ctx.globalAlpha = 0.25
+          drawEmptySlot(ctx, c * cell, r * cell, cell, hex)
+          ctx.restore()
+        }
       }
     }
+  },
+
+  // 匹配当前选中色的空槽 —— 主色底 100% + 外圈高亮环
+  drawHighlightedSlot(ctx, x, y, cellSize, hex) {
+    const pad = Math.max(0.5, cellSize * 0.05)
+    const innerX = x + pad
+    const innerY = y + pad
+    const innerSize = cellSize - pad * 2
+    // 主色 60% 底（比普通空槽饱和更多）
+    const rgb = hex
+    ctx.fillStyle = rgb
+    ctx.globalAlpha = 0.6
+    // 用普通矩形 —— 保持视觉简洁；如果需要圆角可换 roundRectPath
+    ctx.fillRect(innerX, innerY, innerSize, innerSize)
+    ctx.globalAlpha = 1
+    // 深色边框（原色 shade -50）
+    ctx.strokeStyle = this.shadeHex(hex, -50)
+    ctx.lineWidth = Math.max(1, cellSize * 0.08)
+    ctx.strokeRect(innerX, innerY, innerSize, innerSize)
+    // 中心黄色小圆表示"这里应该点"
+    const dot = cellSize * 0.35
+    ctx.fillStyle = '#FFD86E'
+    ctx.beginPath()
+    ctx.arc(x + cellSize / 2, y + cellSize / 2, dot / 2, 0, Math.PI * 2)
+    ctx.fill()
+  },
+
+  // hex 加暗小工具（跟 utils/bead.js shade 一致）
+  shadeHex(hex, amt) {
+    const r = Math.max(0, Math.min(255, parseInt(hex.slice(1, 3), 16) + amt))
+    const g = Math.max(0, Math.min(255, parseInt(hex.slice(3, 5), 16) + amt))
+    const b = Math.max(0, Math.min(255, parseInt(hex.slice(5, 7), 16) + amt))
+    return 'rgb(' + r + ',' + g + ',' + b + ')'
   },
 
   // ------- 已填豆子层：局部更新单格 -------
@@ -548,6 +595,9 @@ Page({
     this.setData({
       activeKey: next,
       tip: this.buildTip(next, this.data.mirror, this.data.bucket),
+    }, () => {
+      // 选中变化 → 重画静态层（匹配色高亮 + 其他淡化）
+      this.drawStaticLayer()
     })
   },
 
