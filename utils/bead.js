@@ -209,15 +209,6 @@ function drawEmptySlot(ctx, x, y, cellSize, hex) {
   ctx.fill()
 
   ctx.restore()
-
-  if (cellSize < 12) return
-
-  // 4) 中心深色小圆点，强化"凹陷底部"感（用主色更深版本，跟坑色协调）
-  const dotR = cellSize * 0.09
-  ctx.fillStyle = hexWithAlpha(shade(hex, -30), 0.55)
-  ctx.beginPath()
-  ctx.arc(cx, cy, dotR, 0, Math.PI * 2)
-  ctx.fill()
 }
 
 // 两个 hex 按比例混合。t=0 完全用 a，t=1 完全用 b。
