@@ -165,7 +165,7 @@ function drawEmptySlot(ctx, x, y, cellSize, hex) {
   if (cellSize < 4) return
 
   // 2) 中央方形圆角凹坑
-  const dotSize = cellSize * 0.66
+  const dotSize = cellSize * 0.78
   const dotX = x + (cellSize - dotSize) / 2
   const dotY = y + (cellSize - dotSize) / 2
   const dotRadius = dotSize * 0.15

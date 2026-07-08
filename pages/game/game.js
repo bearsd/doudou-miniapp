@@ -444,7 +444,7 @@ Page({
     for (const b of this.bounceCells) {
       const p = (now - b.start) / b.duration
       const scale = p < 0.5 ? 1 + p * 0.3 : 1.15 - (p - 0.5) * 0.3
-      const beadSize = cell * 0.66 * scale
+      const beadSize = cell * 0.78 * scale
       const off = (cell - beadSize) / 2
       const k = this.filled[b.r][b.c]
       if (!k) continue
@@ -491,7 +491,7 @@ Page({
     // 先擦掉这一格（可能之前是空的，也可能是要覆盖）
     ctx.clearRect(x, y, cell, cell)
     // 豆子略缩，露出一点边框
-    const beadSize = cell * 0.66
+    const beadSize = cell * 0.78
     const off = (cell - beadSize) / 2
     drawBead(ctx, x + off, y + off, beadSize, hex, false)
   },
@@ -514,7 +514,7 @@ Page({
       for (let c = 0; c < size; c++) {
         const k = this.filled[r][c]
         if (!k) continue
-        const beadSize = cell * 0.66
+        const beadSize = cell * 0.78
         const off = (cell - beadSize) / 2
         drawBead(ctx, c * cell + off, r * cell + off, beadSize, this.paletteByKey[k], false)
       }
@@ -829,7 +829,7 @@ Page({
         delay: i * 22,
         start: now,
         duration: 380,
-        beadPx: cell * 0.66,
+        beadPx: cell * 0.78,
         done: false,
       })
     }
@@ -1078,7 +1078,7 @@ Page({
           for (let c = 0; c < size; c++) {
             const k = this.filled[r][c]
             if (!k) continue
-            const beadSize = cell * 0.66
+            const beadSize = cell * 0.78
             const off = (cell - beadSize) / 2
             drawBead(ctx, c * cell + off, r * cell + off, beadSize, this.paletteByKey[k], true)
           }

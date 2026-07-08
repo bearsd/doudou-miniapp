@@ -323,7 +323,7 @@ Page({
       for (let c = 0; c < this.board[r].length; c++) {
         const cd = this.board[r][c]
         if (cd.current) {
-          const beadSize = cell * 0.66
+          const beadSize = cell * 0.78
           const off = (cell - beadSize) / 2
           drawBead(ctx, c * cell + off, r * cell + off, beadSize, this.paletteByKey[cd.current], cd.locked)
         }
@@ -339,7 +339,7 @@ Page({
     ctx.clearRect(c * cell, r * cell, cell, cell)
     const cd = this.board[r][c]
     if (!cd.current) return
-    const beadSize = cell * 0.66
+    const beadSize = cell * 0.78
     const off = (cell - beadSize) / 2
     drawBead(ctx, c * cell + off, r * cell + off, beadSize, this.paletteByKey[cd.current], cd.locked)
   },
@@ -764,7 +764,7 @@ Page({
       hex,
       delay: Math.min(i * 30, 400),
       duration: 480,
-      beadPx: cell * 0.66,
+      beadPx: cell * 0.78,
     }))
     // 需要 anim canvas node
     wx.createSelectorQuery().in(this)
