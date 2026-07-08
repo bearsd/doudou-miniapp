@@ -1,11 +1,19 @@
 <view class="root">
-  <!-- 顶部标题栏：关卡名 + 进度 -->
   <view class="header">
     <text class="title">{{levelName}}</text>
     <text class="progress">{{placed}} / {{total}}</text>
   </view>
 
-  <!-- 工具栏 -->
+  <!-- 当前选中色 -->
+  <view wx:if="{{activeKey}}" class="active-bar">
+    <view class="active-swatch" style="background-color:{{activeColorHex}};"></view>
+    <view class="active-info">
+      <text class="active-code">{{activeColorCode}}</text>
+      <text class="active-name">{{activeColorName}}</text>
+    </view>
+    <text class="active-remain">剩余 ×{{activeColorRemain}}</text>
+  </view>
+
   <view class="toolbar">
     <view
       class="tool-btn {{mirror !== 'none' ? 'tool-btn-active' : ''}}"
@@ -22,6 +30,14 @@
       <text class="tool-btn-text">{{bucket ? 'BUCKET ON' : 'BUCKET'}}</text>
     </view>
     <view
+      wx:if="{{canUndo}}"
+      class="tool-btn"
+      bindtap="onUndo"
+      hover-class="none"
+    >
+      <text class="tool-btn-text">撤销</text>
+    </view>
+    <view
       wx:if="{{zoomed}}"
       class="tool-btn"
       bindtap="onResetZoom"
@@ -31,10 +47,10 @@
     </view>
   </view>
 
-  <!-- 棋盘视口：外层裁剪 + 承接手势（保持未变换，坐标干净） -->
   <view
+    id="board-viewport"
     class="board-viewport"
-    style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;"
+    style="width:{{viewportCssPx}}px;height:{{viewportCssPx}}px;"
     bindtouchstart="onTouchStart"
     bindtouchmove="onTouchMove"
     bindtouchend="onTouchEnd"
@@ -44,48 +60,32 @@
       class="board-wrap"
       style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;transform:translate({{tx}}px,{{ty}}px) scale({{scale}});"
     >
-      <canvas
-        type="2d"
-        id="cv-static"
-        class="cv"
-        disable-scroll="{{true}}"
-      ></canvas>
-      <canvas
-        type="2d"
-        id="cv-beads"
-        class="cv"
-        disable-scroll="{{true}}"
-      ></canvas>
-      <canvas
-        type="2d"
-        id="cv-anim"
-        class="cv"
-        disable-scroll="{{true}}"
-      ></canvas>
+      <canvas type="2d" id="cv-static" class="cv" disable-scroll="{{true}}"></canvas>
+      <canvas type="2d" id="cv-beads" class="cv" disable-scroll="{{true}}"></canvas>
+      <canvas type="2d" id="cv-anim" class="cv" disable-scroll="{{true}}"></canvas>
     </view>
   </view>
 
-  <!-- 熨烫覆盖层 -->
   <view wx:if="{{ironing}}" class="iron-overlay">
     <text class="iron-text">熨烫中…</text>
   </view>
 
-  <!-- 底部托盘 -->
   <view class="tray-wrap">
     <view class="tray-box">
+      <view wx:if="{{activeKey}}" class="guide-hand">☝</view>
       <view class="tray-row">
         <view
           wx:for="{{colors}}"
           wx:key="key"
+          id="tray-cell-{{item.key}}"
           class="tray-cell {{activeKey === item.key ? 'tray-cell-active' : ''}} {{item.remaining <= 0 ? 'tray-cell-empty' : ''}}"
           data-key="{{item.key}}"
           bindtap="onSelectColor"
           hover-class="none"
         >
-          <view
-            class="tray-well"
-            style="background-color:{{item.hex}};"
-          ></view>
+          <view class="tray-hole">
+            <view wx:if="{{item.remaining > 0}}" class="tray-bead" style="background-color:{{item.hex}};"></view>
+          </view>
           <text class="tray-code">{{item.code}}</text>
           <text class="tray-remaining">×{{item.remaining}}</text>
         </view>
@@ -94,10 +94,8 @@
     <text class="tip">{{tip}}</text>
   </view>
 
-  <!-- 隐藏的截屏 canvas —— 完成时合成 static + beads 存 png -->
   <canvas type="2d" id="cv-capture" class="capture-canvas"></canvas>
 
-  <!-- 完成弹窗 -->
   <view wx:if="{{showCompletion}}" class="modal-mask" bindtap="noop">
     <view class="modal">
       <text class="modal-title">完成 !</text>

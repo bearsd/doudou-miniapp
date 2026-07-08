@@ -12,9 +12,13 @@ const app = getApp()
 const {
   getLevelById, buildScrambledState, countLocked, totalTargets,
 } = require('../../core/index.js')
-const { drawBead, drawEmptySlot, hexWithAlpha } = require('../../utils/bead.js')
+const { drawBead, hexWithAlpha } = require('../../utils/bead.js')
+const { drawBoardStatic } = require('../../utils/boardDraw.js')
 const storage = require('../../utils/storage.js')
 const audio = require('../../utils/audio.js')
+const boardCoords = require('../../utils/boardCoords.js')
+const sparkle = require('../../utils/sparkle.js')
+const { runBeadFly } = require('../../utils/beadFly.js')
 
 const TRAY_SLOT_COUNT = 24
 const MAX_HISTORY = 20
@@ -106,17 +110,20 @@ Page({
     selection: null,        // { kind:'board', colorKey, cells:[[r,c]...] } | { kind:'slot', colorKey, slotIdxs:[i...] } | null
     selectionCount: 0,
     boardCssPx: 300,
+    viewportCssPx: 300,
     tip: '点错位豆选中一片同色 · 锁定豆不响应',
     showCompletion: false,
     canUndo: false,
     scale: 1, tx: 0, ty: 0, zoomed: false,
     statsText: '',
+    guideHand: { show: false, x: 0, y: 0 },
   },
 
   level: null,
   board: null,
   paletteByKey: null,
   boardCssPx: 300,
+  viewportCssPx: 300,
   cellCssPx: 0,
   dpr: 2,
   ctxStatic: null,
@@ -129,6 +136,7 @@ Page({
   pinchStartDist: 0, pinchStartScale: 1, pinchStartMid: null,
   pinchStartTx: 0, pinchStartTy: 0,
   MIN_SCALE: 1, MAX_SCALE: 4,
+  boardViewportRect: null,
   // 历史
   history: [],
 
@@ -142,21 +150,28 @@ Page({
     }
     this.level = level
     this.paletteByKey = {}
-    for (const c of level.colors) this.paletteByKey[c.key] = c.hex
+    this.codeByKey = {}
+    for (const c of level.colors) {
+      this.paletteByKey[c.key] = c.hex
+      this.codeByKey[c.key] = c.code
+    }
 
-    // 初始托盘为空 —— 玩家自己从棋盘搬进去
     const st = buildScrambledState(level, 0)
     this.board = st.board
     const slots = new Array(TRAY_SLOT_COUNT).fill(null)
 
     const screen = app.globalData.screen || { width: 375, pixelRatio: 2 }
     this.dpr = screen.pixelRatio || 2
-    const marginPx = (40 / 750) * screen.width
-    const maxPx = screen.width - marginPx * 2
-    const cellCssPx = Math.max(4, Math.floor(maxPx / level.size))
-    const boardCssPx = cellCssPx * level.size
-    this.cellCssPx = cellCssPx
-    this.boardCssPx = boardCssPx
+    const layout = boardCoords.computeBoardLayout(level.size, screen.width, 40)
+    this.cellCssPx = layout.cellCssPx
+    this.boardCssPx = layout.boardCssPx
+    this.viewportCssPx = layout.viewportCssPx
+    if (layout.boardOverflow) {
+      this.MIN_SCALE = layout.viewportCssPx / layout.boardCssPx
+    } else {
+      this.MIN_SCALE = 1
+    }
+    this.syncLiveTransform(this.MIN_SCALE, 0, 0)
 
     const total = totalTargets(this.board)
     const locked = countLocked(this.board)
@@ -172,14 +187,57 @@ Page({
       locked,
       slots,
       slotsFilled: 0,
-      boardCssPx,
+      boardCssPx: layout.boardCssPx,
+      viewportCssPx: layout.viewportCssPx,
+      scale: this.MIN_SCALE,
+      zoomed: this.MIN_SCALE < 0.999,
     }, () => {
       wx.setNavigationBarTitle({ title: '修复 · ' + level.name })
-      this.initCanvases()
+      this.refreshBoardViewportRect(() => {
+        this.initCanvases()
+      })
     })
   },
 
-  onUnload() { this.destroyed = true },
+  refreshBoardViewportRect(cb) {
+    boardCoords.queryViewportRect(this, '#board-viewport', (rect) => {
+      this.boardViewportRect = rect
+      cb && cb()
+    })
+  },
+
+  getLiveTransform() {
+    return {
+      scale: (this._liveScale != null ? this._liveScale : this.data.scale) || 1,
+      tx: this._liveTx != null ? this._liveTx : (this.data.tx || 0),
+      ty: this._liveTy != null ? this._liveTy : (this.data.ty || 0),
+    }
+  },
+
+  syncLiveTransform(scale, tx, ty) {
+    this._liveScale = scale
+    this._liveTx = tx
+    this._liveTy = ty
+  },
+
+  touchToBoardLocal(touch) {
+    const live = this.getLiveTransform()
+    return boardCoords.touchToBoardLocal(
+      touch,
+      this.boardViewportRect,
+      live.scale,
+      live.tx,
+      live.ty
+    )
+  },
+
+  onUnload() {
+    this.destroyed = true
+    // 停完成闪光（虽然一般已经跑完了，保险）
+    wx.createSelectorQuery().in(this).select('#cv-anim').fields({ node: true }).exec((res) => {
+      if (res && res[0] && res[0].node) sparkle.stopSparkle(this, res[0].node)
+    })
+  },
 
   // ---------------- 画布 ----------------
 
@@ -206,21 +264,54 @@ Page({
       this.drawStatic()
       this.drawAllBeads()
       this.drawSelectionOverlay()
+      this.maybeShowGuide()
     })
+  },
+
+  // 首次进入修复模式时，在棋盘上一颗错位豆的位置显示手指引导
+  maybeShowGuide() {
+    let seen = false
+    try { seen = !!wx.getStorageSync('repair_guide_seen') } catch (e) {}
+    if (seen) return
+    // 找一颗未锁定的错位豆（current && !locked && current !== target）
+    let found = null
+    outer: for (let r = 0; r < this.board.length; r++) {
+      for (let c = 0; c < this.board[r].length; c++) {
+        const cell = this.board[r][c]
+        if (cell.current && !cell.locked && cell.current !== cell.target) {
+          found = [r, c]
+          break outer
+        }
+      }
+    }
+    if (!found) return
+    const cell = this.cellCssPx
+    // 位置：格中心（board-viewport 内的坐标），wxml 里再 -50% -50% 居中
+    const x = found[1] * cell + cell / 2
+    const y = found[0] * cell + cell / 2
+    this.setData({ guideHand: { show: true, x, y } })
+  },
+
+  // 玩家做了第一次成功操作后，隐藏引导 + 标记已读
+  hideGuideOnce() {
+    if (!this.data.guideHand || !this.data.guideHand.show) return
+    this.setData({ guideHand: { show: false, x: 0, y: 0 } })
+    try { wx.setStorageSync('repair_guide_seen', 1) } catch (e) {}
   },
 
   drawStatic() {
     const ctx = this.ctxStatic
     if (!ctx) return
-    ctx.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
     const cell = this.cellCssPx
-    for (let r = 0; r < this.board.length; r++) {
-      for (let c = 0; c < this.board[r].length; c++) {
-        const t = this.board[r][c].target
-        if (!t) continue
-        drawEmptySlot(ctx, c * cell, r * cell, cell, this.paletteByKey[t])
-      }
-    }
+    const grid = this.board.map((row) => row.map((cd) => cd.target))
+    drawBoardStatic(
+      ctx,
+      this.boardCssPx,
+      cell,
+      grid,
+      this.paletteByKey,
+      this.codeByKey
+    )
   },
 
   drawAllBeads() {
@@ -332,22 +423,25 @@ Page({
     const touches = e.touches
     if (touches.length >= 2) {
       this.gestureMode = 'zoom'
+      this.refreshBoardViewportRect()
       const t1 = touches[0], t2 = touches[1]
+      const c1 = boardCoords.getTouchClientXY(t1)
+      const c2 = boardCoords.getTouchClientXY(t2)
+      if (!c1 || !c2) return
       this.pinchStartDist = Math.hypot(
-        (t2.clientX || t2.pageX) - (t1.clientX || t1.pageX),
-        (t2.clientY || t2.pageY) - (t1.clientY || t1.pageY)
+        c2.clientX - c1.clientX,
+        c2.clientY - c1.clientY
       )
-      this.pinchStartScale = this.data.scale
-      this.pinchStartTx = this.data.tx
-      this.pinchStartTy = this.data.ty
-      this.pinchStartMid = {
-        x: ((t1.clientX || t1.pageX) + (t2.clientX || t2.pageX)) / 2,
-        y: ((t1.clientY || t1.pageY) + (t2.clientY || t2.pageY)) / 2,
-      }
+      const live = this.getLiveTransform()
+      this.pinchStartScale = live.scale
+      this.pinchStartTx = live.tx
+      this.pinchStartTy = live.ty
+      this.pinchStartMid = boardCoords.pinchMidToViewport(t1, t2, this.boardViewportRect) || { vx: 0, vy: 0 }
       return
     }
     this.gestureMode = 'tap'
-    this._tapStart = { x: touches[0].x, y: touches[0].y }
+    if (!this.boardViewportRect) this.refreshBoardViewportRect()
+    this._tapStart = touches[0]
   },
 
   onTouchMove(e) {
@@ -355,30 +449,46 @@ Page({
     const touches = e.touches
     if (this.gestureMode === 'zoom' && touches.length >= 2) {
       const t1 = touches[0], t2 = touches[1]
-      const dist = Math.hypot(
-        (t2.clientX || t2.pageX) - (t1.clientX || t1.pageX),
-        (t2.clientY || t2.pageY) - (t1.clientY || t1.pageY)
-      )
+      const c1 = boardCoords.getTouchClientXY(t1)
+      const c2 = boardCoords.getTouchClientXY(t2)
+      if (!c1 || !c2) return
+      const dist = Math.hypot(c2.clientX - c1.clientX, c2.clientY - c1.clientY)
       if (this.pinchStartDist < 1) return
       const rawScale = this.pinchStartScale * (dist / this.pinchStartDist)
       const scale = Math.max(this.MIN_SCALE, Math.min(this.MAX_SCALE, rawScale))
-      const mx = ((t1.clientX || t1.pageX) + (t2.clientX || t2.pageX)) / 2
-      const my = ((t1.clientY || t1.pageY) + (t2.clientY || t2.pageY)) / 2
-      const dx = mx - this.pinchStartMid.x
-      const dy = my - this.pinchStartMid.y
-      let tx = this.pinchStartTx + dx
-      let ty = this.pinchStartTy + dy
-      const board = this.boardCssPx
-      const maxOff = board * (scale - 1)
-      tx = Math.max(-maxOff, Math.min(0, tx))
-      ty = Math.max(-maxOff, Math.min(0, ty))
-      this.setData({ scale, tx, ty, zoomed: scale > 1.01 || tx !== 0 || ty !== 0 })
+      const curMid = boardCoords.pinchMidToViewport(t1, t2, this.boardViewportRect)
+      if (!curMid) return
+      const moved = boardCoords.computePinchTransform(
+        this.pinchStartMid,
+        this.pinchStartScale,
+        this.pinchStartTx,
+        this.pinchStartTy,
+        curMid,
+        scale
+      )
+      const clamped = boardCoords.clampBoardTranslate(
+        moved.tx,
+        moved.ty,
+        this.boardCssPx,
+        scale,
+        this.viewportCssPx
+      )
+      this.syncLiveTransform(scale, clamped.tx, clamped.ty)
+      this.setData({
+        scale,
+        tx: clamped.tx,
+        ty: clamped.ty,
+        zoomed: scale > 1.01 || clamped.tx !== 0 || clamped.ty !== 0,
+      })
       return
     }
     if (this.gestureMode === 'tap' && this._tapStart) {
       const t = touches[0]
-      const dx = t.x - this._tapStart.x
-      const dy = t.y - this._tapStart.y
+      const start = boardCoords.getTouchClientXY(this._tapStart)
+      const cur = boardCoords.getTouchClientXY(t)
+      if (!start || !cur) return
+      const dx = cur.clientX - start.clientX
+      const dy = cur.clientY - start.clientY
       if (dx * dx + dy * dy > 64) this.gestureMode = 'drag'
     }
   },
@@ -386,8 +496,8 @@ Page({
   onTouchEnd(e) {
     const rem = (e.touches || []).length
     if (this.gestureMode === 'tap' && rem === 0 && this._tapStart) {
-      const p = this.viewportToCanvas(this._tapStart.x, this._tapStart.y)
-      this.handleBoardTap(p.x, p.y)
+      const p = this.touchToBoardLocal(this._tapStart)
+      if (p) this.handleBoardTap(p.x, p.y)
     }
     if (rem === 0) {
       this.gestureMode = 'none'
@@ -396,12 +506,8 @@ Page({
   },
 
   onResetZoom() {
+    this.syncLiveTransform(1, 0, 0)
     this.setData({ scale: 1, tx: 0, ty: 0, zoomed: false })
-  },
-
-  viewportToCanvas(vx, vy) {
-    const s = this.data.scale || 1
-    return { x: (vx - (this.data.tx || 0)) / s, y: (vy - (this.data.ty || 0)) / s }
   },
 
   // ---------------- 核心：棋盘点击 ----------------
@@ -527,6 +633,7 @@ Page({
       tip: '选中 ' + cells.length + ' 颗错位豆 · 点空槽收纳，或点匹配色空格',
     })
     this.drawSelectionOverlay()
+    this.hideGuideOnce()
   },
 
   // ---------------- 托盘点击 ----------------
@@ -573,6 +680,9 @@ Page({
       audio.play('pop')
       this.stepCount++
       for (const [rr, cc] of changed) this.paintCellBead(rr, cc)
+      // 抛物线飞行动画：从每个源格中心飞向棋盘底部（"掉出画面"，视觉上后续
+      // 玩家看到托盘豆子增加，脑补出连续感）
+      this.flyBeadsToTray(changed, sel.colorKey)
       this.setData({
         slots: normalized,
         slotsFilled: normalized.filter(Boolean).length,
@@ -618,11 +728,50 @@ Page({
       const elapsedMs = Date.now() - this.startTime
       const statsText = this.stepCount + ' 步 · ' + formatDuration(elapsedMs)
       storage.markCompleted(this.data.levelId || (this.level && this.level.id))
+
+      // 完成闪光星芒 3s
+      const filledLike = this.board.map((row) => row.map((c) => c.current))
+      // 找 canvas 节点 —— repair 没直接暴露 animCanvas，改用 selector 现查
+      wx.createSelectorQuery().in(this)
+        .select('#cv-anim').fields({ node: true }).exec((res) => {
+          if (res && res[0] && res[0].node) {
+            sparkle.runSparkle(
+              this, res[0].node, this.ctxAnim,
+              this.boardCssPx, filledLike, this.cellCssPx,
+              3000, () => {}
+            )
+          }
+        })
+
       setTimeout(() => {
         if (this.destroyed) return
         this.setData({ showCompletion: true, statsText })
-      }, 400)
+      }, 1200)  // 让闪光有时间展示再弹弹窗
     }
+  },
+
+  // 从 changed（棋盘 [r,c] 数组）到托盘的抛物线飞行动画。
+  // 目标 Y 取棋盘底 + 40，视觉上"豆子飞出画面掉进托盘"
+  flyBeadsToTray(changed, colorKey) {
+    if (!this.ctxAnim || !changed || !changed.length) return
+    const cell = this.cellCssPx
+    const hex = this.paletteByKey[colorKey]
+    const tasks = changed.map(([r, c], i) => ({
+      fromX: c * cell + cell / 2,
+      fromY: r * cell + cell / 2,
+      toX: c * cell + cell / 2,
+      toY: this.boardCssPx + 60,   // 飞出棋盘底
+      hex,
+      delay: Math.min(i * 30, 400),
+      duration: 480,
+      beadPx: cell * 0.9,
+    }))
+    // 需要 anim canvas node
+    wx.createSelectorQuery().in(this)
+      .select('#cv-anim').fields({ node: true }).exec((res) => {
+        if (!res || !res[0] || !res[0].node) return
+        runBeadFly(this, res[0].node, this.ctxAnim, this.boardCssPx, this.boardCssPx, tasks)
+      })
   },
 
   flashTip(text) {

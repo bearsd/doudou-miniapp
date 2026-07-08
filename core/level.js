@@ -555,11 +555,57 @@ function makeStarrySkyLevel() {
   }
 }
 
+// 24×24 小猫：用内置矩阵做成参考图那类像素拼豆关卡
+const CAT_RAW = [
+  '........................',
+  '.....KK..........KK.....',
+  '....KWWK........KWWK....',
+  '...KWWWWK......KWWWWK...',
+  '..KWWPWWWK....KWWPWWWK..',
+  '..KWWPPWWWKKKKWWWPPWWK..',
+  '.KWWWWWWWWWWWWWWWWWWWWK.',
+  '.KWWWWWWWWWWWWWWWWWWWWK.',
+  '.KWWWWKKWWWWWWWWKKWWWWK.',
+  '.KWWWWKKWWWWWWWWKKWWWWK.',
+  '.KWWWWWWWWKKKKWWWWWWWWK.',
+  '.KWWPPWWWWKKKKWWWWPPWWK.',
+  '..KWWWWWWWWWWWWWWWWWWK..',
+  '...KWWWWWWKKKKWWWWWWK...',
+  '....KKWWWWWWWWWWWWKK....',
+  '......KKKKKKKKKKKK......',
+  '..KKBBBOOOBBBBOOOBBBKK..',
+  '...KBBBBLLBBBBLLBBBBK...',
+  '..KWWWWWWWWWWWWWWWWWWK..',
+  '.KWWWWWWWKKKWWWWWWWWWWK.',
+  '.KWWWWWWK...KWWWWWWWWK..',
+  '.KWWWWK.....KWWWWWWWK...',
+  '..KKKK.......KKKKKKK....',
+  '........................',
+]
+const LEVEL_CAT = {
+  id: 'cat-24',
+  name: '围巾小猫',
+  category: 'animal',
+  size: 24,
+  colors: [COLORS.white, COLORS.black, COLORS.pink, COLORS.brown, COLORS.orange, COLORS.lavender],
+  grid: parseGrid(CAT_RAW, {
+    '.': null,
+    W: 'white',
+    K: 'black',
+    P: 'pink',
+    B: 'brown',
+    O: 'orange',
+    L: 'lavender',
+  }),
+}
+
 // ==================================================================
 // 汇总
 // ==================================================================
 
 const LEVELS = [
+  // 24×24
+  LEVEL_CAT,
   // 16×16
   LEVEL_HEART,
   LEVEL_SMILEY,
@@ -597,6 +643,7 @@ function countCellsByColor(level) {
 
 // 关卡分类元数据（供 levels 页做主题 tab）
 const CATEGORIES = [
+  { key: 'animal',   label: '动物', icon: '🐱' },
   { key: 'food',     label: '食物', icon: '🍰' },
   { key: 'sky',      label: '天空', icon: '☀️' },
   { key: 'abstract', label: '抽象', icon: '❤' },

@@ -30,8 +30,9 @@
   </view>
 
   <view
+    id="board-viewport"
     class="board-viewport"
-    style="width:{{boardCssPx}}px;height:{{boardCssPx}}px;"
+    style="width:{{viewportCssPx}}px;height:{{viewportCssPx}}px;"
     bindtouchstart="onTouchStart"
     bindtouchmove="onTouchMove"
     bindtouchend="onTouchEnd"
@@ -44,6 +45,14 @@
       <canvas type="2d" id="cv-static" class="cv"></canvas>
       <canvas type="2d" id="cv-beads" class="cv"></canvas>
       <canvas type="2d" id="cv-anim" class="cv"></canvas>
+    </view>
+    <!-- 新手引导手指：定位到目标格上方 -->
+    <view
+      wx:if="{{guideHand.show}}"
+      class="guide-hand-board"
+      style="left:{{guideHand.x}}px;top:{{guideHand.y}}px;"
+    >
+      <text class="guide-emoji">👆</text>
     </view>
   </view>
 

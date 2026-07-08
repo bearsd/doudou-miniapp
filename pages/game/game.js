@@ -13,9 +13,16 @@ const {
   LEVELS, getLevelById, countCellsByColor,
   emptyFilled, mirrorTargets, floodFillCells,
 } = require('../../core/index.js')
-const { drawBead, drawEmptySlot } = require('../../utils/bead.js')
+const { drawBead, shade, hexWithAlpha } = require('../../utils/bead.js')
+const { drawBoardStatic, BOARD_BG } = require('../../utils/boardDraw.js')
 const storage = require('../../utils/storage.js')
 const audio = require('../../utils/audio.js')
+const boardCoords = require('../../utils/boardCoords.js')
+const sparkle = require('../../utils/sparkle.js')
+
+const MAX_HISTORY = 20
+const LONG_PRESS_MS = 500
+const TAP_MAX_MS = 350
 
 const MIRROR_LABELS = {
   none: 'MIRROR OFF',
@@ -32,6 +39,10 @@ function formatDuration(ms) {
   return ss + ' 秒'
 }
 
+function cloneFilled(filled) {
+  return filled.map((row) => row.slice())
+}
+
 Page({
   data: {
     levelId: '',
@@ -44,7 +55,13 @@ Page({
     mirrorLabel: MIRROR_LABELS.none,
     bucket: false,
     tip: '先点一颗豆子选择颜色',
-    boardCssPx: 300,      // CSS 像素边长
+    boardCssPx: 300,
+    viewportCssPx: 300,
+    canUndo: false,
+    activeColorHex: '',
+    activeColorCode: '',
+    activeColorName: '',
+    activeColorRemain: 0,
     ironing: false,
     showCompletion: false,
     statsText: '',
@@ -63,7 +80,8 @@ Page({
   paletteByKey: null,    // { [key]: hex }
   // canvas 尺寸
   boardCssPx: 300,
-  cellCssPx: 0,          // 一格 CSS 像素
+  viewportCssPx: 300,
+  cellCssPx: 0,
   dpr: 2,
   // canvas 节点/上下文
   ctxStatic: null,
@@ -84,10 +102,22 @@ Page({
   MIN_SCALE: 1,
   MAX_SCALE: 4,
   // 动画
-  animList: [],          // [{fromX, fromY, toX, toY, hex, delay, start, done}]
+  animList: [],
+  bounceCells: [],
+  flashCells: [],
   animRafId: null,
+  history: [],
+  codeByKey: null,
+  nameByKey: null,
+  traySourceByKey: null,
+  _longPressTimer: null,
+  _pressAt: 0,
+  _pressMoved: false,
+  _lastTouchBoard: null,
   // 标记页面已卸载，动画回调不再 setData
   destroyed: false,
+  // 棋盘视口在屏幕上的位置（用于触摸坐标换算）
+  boardViewportRect: null,
 
   onLoad(query) {
     const levelId = query.id || 'heart-16'
@@ -103,27 +133,42 @@ Page({
     this.placedCounts = {}
     for (const c of level.colors) this.placedCounts[c.key] = 0
     this.paletteByKey = {}
-    for (const c of level.colors) this.paletteByKey[c.key] = c.hex
+    this.codeByKey = {}
+    this.nameByKey = {}
+    this.traySourceByKey = {}
+    for (const c of level.colors) {
+      this.paletteByKey[c.key] = c.hex
+      this.codeByKey[c.key] = c.code
+      this.nameByKey[c.key] = c.name
+    }
 
     const screen = app.globalData.screen || { width: 375, pixelRatio: 2 }
     this.dpr = screen.pixelRatio || 2
 
-    // 棋盘尺寸：整块必须能塞进屏幕（宽度 - 两边 20rpx 边距）。
-    // 每格取"能塞下的最大整数像素"，最小 4px 保底（64×64 屏幕小时会到这个值）。
-    // 之前把 minCell 设成 8 结果 64 关卡 8×64=512px 超屏被切掉，教训。
-    const marginRpx = 40
-    const marginPx = (marginRpx / 750) * screen.width
-    const maxPx = screen.width - marginPx * 2
-    const cellCssPx = Math.max(4, Math.floor(maxPx / level.size))
-    const boardCssPx = cellCssPx * level.size
-    this.cellCssPx = cellCssPx
-    this.boardCssPx = boardCssPx
+    const layout = boardCoords.computeBoardLayout(level.size, screen.width, 40)
+    this.cellCssPx = layout.cellCssPx
+    this.boardCssPx = layout.boardCssPx
+    this.viewportCssPx = layout.viewportCssPx
+
+    let initScale = 1
+    if (layout.boardOverflow) {
+      initScale = layout.viewportCssPx / layout.boardCssPx
+      this.MIN_SCALE = initScale
+    } else {
+      this.MIN_SCALE = 1
+    }
+    this.syncLiveTransform(initScale, 0, 0)
 
     const totalTarget = Object.values(this.targetCounts).reduce((a, b) => a + b, 0)
+    const firstKey = level.colors[0] ? level.colors[0].key : ''
+    const activeMeta = this.buildActiveColorMeta(firstKey)
 
-    // 步数 / 计时
     this.stepCount = 0
     this.startTime = Date.now()
+    this._activeKey = firstKey
+    this.history = []
+    this.bounceCells = []
+    this.flashCells = []
 
     this.setData({
       levelId,
@@ -131,25 +176,61 @@ Page({
       total: totalTarget,
       placed: 0,
       colors: this.buildColorsData(),
-      activeKey: level.colors[0] ? level.colors[0].key : '',
-      boardCssPx,
+      activeKey: firstKey,
+      boardCssPx: layout.boardCssPx,
+      viewportCssPx: layout.viewportCssPx,
+      scale: initScale,
+      tx: 0,
+      ty: 0,
+      zoomed: initScale < 0.999,
+      canUndo: false,
+      ...activeMeta,
       tip: '先点一颗豆子选择颜色',
     }, () => {
       wx.setNavigationBarTitle({ title: level.name })
-      this.initCanvases()
+      this.refreshBoardViewportRect(() => {
+        this.initCanvases()
+        wx.nextTick(() => this.refreshTraySourceRect(firstKey))
+      })
+    })
+  },
+
+  refreshBoardViewportRect(cb) {
+    boardCoords.queryViewportRect(this, '#board-viewport', (rect) => {
+      this.boardViewportRect = rect
+      cb && cb()
+    })
+  },
+
+  refreshTraySourceRect(key, cb) {
+    if (!key) {
+      cb && cb(null)
+      return
+    }
+    wx.nextTick(() => {
+      this.createSelectorQuery()
+        .select('#tray-cell-' + key)
+        .boundingClientRect((rect) => {
+          if (rect && rect.width && rect.height) {
+            this.traySourceByKey[key] = rect
+          }
+          cb && cb(rect || null)
+        })
+        .exec()
     })
   },
 
   onUnload() {
     this.destroyed = true
+    this.clearLongPressTimer()
     if (this.animRafId && this.animCanvas) {
       this.animCanvas.cancelAnimationFrame(this.animRafId)
       this.animRafId = null
     }
+    sparkle.stopSparkle(this, this.animCanvas)
   },
 
   buildColorsData() {
-    // 供 wxml 渲染的托盘颜色数据
     const out = []
     for (const c of this.level.colors) {
       const target = this.targetCounts[c.key] || 0
@@ -162,6 +243,101 @@ Page({
       })
     }
     return out
+  },
+
+  buildActiveColorMeta(key) {
+    if (!key || !this.level) {
+      return {
+        activeColorHex: '',
+        activeColorCode: '',
+        activeColorName: '',
+        activeColorRemain: 0,
+      }
+    }
+    const c = this.level.colors.find((item) => item.key === key)
+    const target = this.targetCounts[key] || 0
+    const placed = this.placedCounts[key] || 0
+    return {
+      activeColorHex: c ? c.hex : '',
+      activeColorCode: c ? c.code : '',
+      activeColorName: c ? c.name : '',
+      activeColorRemain: Math.max(0, target - placed),
+    }
+  },
+
+  pickNextActiveKey() {
+    const colors = this.level.colors
+    const startIdx = colors.findIndex((c) => c.key === this._activeKey)
+    for (let i = 1; i <= colors.length; i++) {
+      const c = colors[(startIdx + i) % colors.length]
+      const rem = (this.targetCounts[c.key] || 0) - (this.placedCounts[c.key] || 0)
+      if (rem > 0) return c.key
+    }
+    return this._activeKey
+  },
+
+  pushHistory() {
+    this.history.push({
+      filled: cloneFilled(this.filled),
+      placedCounts: Object.assign({}, this.placedCounts),
+      activeKey: this._activeKey,
+      stepCount: this.stepCount,
+    })
+    if (this.history.length > MAX_HISTORY) this.history.shift()
+    if (!this.data.canUndo) this.setData({ canUndo: true })
+  },
+
+  onUndo() {
+    if (!this.history.length) return
+    wx.vibrateShort({ type: 'light' })
+    const prev = this.history.pop()
+    this.filled = prev.filled
+    this.placedCounts = prev.placedCounts
+    this._activeKey = prev.activeKey
+    this.stepCount = prev.stepCount
+    this.redrawBeadsLayer()
+    const placed = Object.values(this.placedCounts).reduce((a, b) => a + b, 0)
+    this.setData({
+      placed,
+      colors: this.buildColorsData(),
+      activeKey: prev.activeKey,
+      canUndo: this.history.length > 0,
+      ...this.buildActiveColorMeta(prev.activeKey),
+    }, () => {
+      this.refreshTraySourceRect(prev.activeKey)
+    })
+    this.drawSelectionOverlay(prev.activeKey)
+    this.ensureAnimLoop()
+  },
+
+  clearLongPressTimer() {
+    if (this._longPressTimer) {
+      clearTimeout(this._longPressTimer)
+      this._longPressTimer = null
+    }
+  },
+
+  showCellPreview(r, c) {
+    const key = this.level.grid[r][c]
+    if (!key) return
+    const name = this.nameByKey[key] || key
+    const code = this.codeByKey[key] || ''
+    wx.vibrateShort({ type: 'light' })
+    this.setData({ tip: '此格需要：' + code + ' ' + name })
+  },
+
+  flashWrongCell(r, c) {
+    this.flashCells.push({ r, c, until: Date.now() + 220 })
+    wx.vibrateShort({ type: 'medium' })
+    this.ensureAnimLoop()
+  },
+
+  addBounceCells(cells) {
+    const now = Date.now()
+    for (const [r, c] of cells) {
+      this.bounceCells.push({ r, c, start: now, duration: 80 })
+    }
+    this.ensureAnimLoop()
   },
 
   // ------- Canvas 初始化 -------
@@ -194,26 +370,115 @@ Page({
       this.animCanvas = a.cvs
 
       this.drawStaticLayer()
+      this.drawSelectionOverlay()
+      if (this._activeKey) this.ensureAnimLoop()
       // 已填层一开始是空的，无需画
     })
   },
 
-  // ------- 静态层：所有目标格的淡底 + 中心小圆点 -------
+  // ------- 静态层：所有目标格的空槽（初始化一次，选色不重画） -------
   drawStaticLayer() {
     const ctx = this.ctxStatic
     if (!ctx) return
+    drawBoardStatic(
+      ctx,
+      this.boardCssPx,
+      this.cellCssPx,
+      this.level.grid,
+      this.paletteByKey,
+      this.codeByKey
+    )
+  },
+
+  // ------- 动画层：选中色高亮（半透明主色 + 描边 + 呼吸） -------
+  paintSelectionOverlay(ctx, activeKey) {
+    const active = activeKey !== undefined
+      ? activeKey
+      : (this._activeKey !== undefined ? this._activeKey : this.data.activeKey)
+    if (!active || !ctx || !this.level || !this.filled) return
+
     const cell = this.cellCssPx
     const grid = this.level.grid
     const size = this.level.size
-    ctx.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
+    const hex = this.paletteByKey[active]
+    const pulse = 0.2 + 0.1 * Math.sin(Date.now() / 380)
+    const pad = Math.max(0.5, cell * 0.05)
+    const radius = (cell - pad * 2) / 2
+
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        const key = grid[r][c]
-        if (!key) continue
-        const hex = this.paletteByKey[key]
-        drawEmptySlot(ctx, c * cell, r * cell, cell, hex)
+        if (grid[r][c] !== active || this.filled[r][c]) continue
+        const x = c * cell + pad
+        const y = r * cell + pad
+        const s = cell - pad * 2
+        ctx.fillStyle = hexWithAlpha(hex, pulse)
+        ctx.beginPath()
+        ctx.arc(x + s / 2, y + s / 2, radius, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = hex ? shade(hex, -45) : '#FF9EC3'
+        ctx.lineWidth = Math.max(1.2, cell * 0.07)
+        ctx.beginPath()
+        ctx.arc(x + s / 2, y + s / 2, radius, 0, Math.PI * 2)
+        ctx.stroke()
       }
     }
+  },
+
+  paintFlashAndBounce(ctx) {
+    const cell = this.cellCssPx
+    const now = Date.now()
+
+    this.flashCells = this.flashCells.filter((f) => f.until > now)
+    for (const f of this.flashCells) {
+      ctx.strokeStyle = 'rgba(255, 80, 100, 0.9)'
+      ctx.lineWidth = Math.max(2, cell * 0.12)
+      ctx.strokeRect(
+        f.c * cell + 1,
+        f.r * cell + 1,
+        cell - 2,
+        cell - 2
+      )
+    }
+
+    this.bounceCells = this.bounceCells.filter((b) => now - b.start < b.duration)
+    for (const b of this.bounceCells) {
+      const p = (now - b.start) / b.duration
+      const scale = p < 0.5 ? 1 + p * 0.3 : 1.15 - (p - 0.5) * 0.3
+      const beadSize = cell * 0.9 * scale
+      const off = (cell - beadSize) / 2
+      const k = this.filled[b.r][b.c]
+      if (!k) continue
+      drawBead(
+        ctx,
+        b.c * cell + off,
+        b.r * cell + off,
+        beadSize,
+        this.paletteByKey[k],
+        false
+      )
+    }
+  },
+
+  needsAnimLoop() {
+    const now = Date.now()
+    this.flashCells = (this.flashCells || []).filter((f) => f.until > now)
+    this.bounceCells = (this.bounceCells || []).filter((b) => now - b.start < b.duration)
+    const hasFly = this.animList.some((a) => !a.done)
+    const hasFlash = this.flashCells.length > 0
+    const hasBounce = this.bounceCells.length > 0
+    const hasSelect = !!this._activeKey && !this.data.ironing && !this.data.showCompletion
+    return hasFly || hasFlash || hasBounce || hasSelect
+  },
+
+  // 无飞行动画时单独刷新高亮层
+  drawSelectionOverlay(activeKey) {
+    const ctx = this.ctxAnim
+    if (!ctx || this.data.ironing || this.data.showCompletion) return
+    if (this.animRafId) return
+    ctx.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
+    this.paintSelectionOverlay(ctx, activeKey)
+    this.paintFlashAndBounce(ctx)
+    if (this._activeKey) this.ensureAnimLoop()
   },
 
   // ------- 已填豆子层：局部更新单格 -------
@@ -265,27 +530,43 @@ Page({
       this.gestureMode = 'zoom'
       this.touchActive = false
       this.lastTouchCell = null
+      this.refreshBoardViewportRect()
       const t1 = touches[0], t2 = touches[1]
+      const c1 = boardCoords.getTouchClientXY(t1)
+      const c2 = boardCoords.getTouchClientXY(t2)
+      if (!c1 || !c2) return
       this.pinchStartDist = Math.hypot(
-        (t2.clientX || t2.pageX) - (t1.clientX || t1.pageX),
-        (t2.clientY || t2.pageY) - (t1.clientY || t1.pageY)
+        c2.clientX - c1.clientX,
+        c2.clientY - c1.clientY
       )
-      this.pinchStartScale = this.data.scale
-      this.pinchStartTx = this.data.tx
-      this.pinchStartTy = this.data.ty
-      this.pinchStartMid = {
-        x: ((t1.clientX || t1.pageX) + (t2.clientX || t2.pageX)) / 2,
-        y: ((t1.clientY || t1.pageY) + (t2.clientY || t2.pageY)) / 2,
-      }
+      const live = this.getLiveTransform()
+      this.pinchStartScale = live.scale
+      this.pinchStartTx = live.tx
+      this.pinchStartTy = live.ty
+      this.pinchStartMid = boardCoords.pinchMidToViewport(t1, t2, this.boardViewportRect) || { vx: 0, vy: 0 }
       return
     }
-    // 单指 —— 填色模式
+    // 单指 —— 填色模式（短按/滑动填色，长按预览）
     this.gestureMode = 'draw'
     this.touchActive = true
     this.lastTouchCell = null
+    this._pressAt = Date.now()
+    this._pressMoved = false
+    if (!this.boardViewportRect) this.refreshBoardViewportRect()
     const t = touches[0]
-    const p = this.viewportToCanvas(t.x, t.y)
-    this.handleTouchPoint(p.x, p.y)
+    const p = this.touchToBoardLocal(t)
+    this._lastTouchBoard = p
+    this.clearLongPressTimer()
+    if (p) {
+      const cell = this.cellCssPx
+      const r = Math.floor(p.y / cell)
+      const c = Math.floor(p.x / cell)
+      this._longPressTimer = setTimeout(() => {
+        if (!this._pressMoved && this.gestureMode === 'draw') {
+          this.showCellPreview(r, c)
+        }
+      }, LONG_PRESS_MS)
+    }
   },
 
   onTouchMove(e) {
@@ -293,65 +574,109 @@ Page({
     const touches = e.touches
     if (this.gestureMode === 'zoom' && touches.length >= 2) {
       const t1 = touches[0], t2 = touches[1]
-      const dist = Math.hypot(
-        (t2.clientX || t2.pageX) - (t1.clientX || t1.pageX),
-        (t2.clientY || t2.pageY) - (t1.clientY || t1.pageY)
-      )
+      const c1 = boardCoords.getTouchClientXY(t1)
+      const c2 = boardCoords.getTouchClientXY(t2)
+      if (!c1 || !c2) return
+      const dist = Math.hypot(c2.clientX - c1.clientX, c2.clientY - c1.clientY)
       if (this.pinchStartDist < 1) return
       const rawScale = this.pinchStartScale * (dist / this.pinchStartDist)
       const scale = Math.max(this.MIN_SCALE, Math.min(this.MAX_SCALE, rawScale))
-      // 双指中点也在移动（同时可以平移）
-      const mx = ((t1.clientX || t1.pageX) + (t2.clientX || t2.pageX)) / 2
-      const my = ((t1.clientY || t1.pageY) + (t2.clientY || t2.pageY)) / 2
-      const dx = mx - this.pinchStartMid.x
-      const dy = my - this.pinchStartMid.y
-      // 缩放锚点：起始中点（在 canvas 上的位置固定）+ 平移
-      // 这里做个简化：直接把 dx/dy 加到起始 tx/ty
-      let tx = this.pinchStartTx + dx
-      let ty = this.pinchStartTy + dy
-      // 边界约束：不让棋盘拖出视口
-      const board = this.boardCssPx
-      const maxOff = board * (scale - 1)
-      tx = Math.max(-maxOff, Math.min(0, tx))
-      ty = Math.max(-maxOff, Math.min(0, ty))
+      const curMid = boardCoords.pinchMidToViewport(t1, t2, this.boardViewportRect)
+      if (!curMid) return
+      const moved = boardCoords.computePinchTransform(
+        this.pinchStartMid,
+        this.pinchStartScale,
+        this.pinchStartTx,
+        this.pinchStartTy,
+        curMid,
+        scale
+      )
+      const clamped = boardCoords.clampBoardTranslate(
+        moved.tx,
+        moved.ty,
+        this.boardCssPx,
+        scale,
+        this.viewportCssPx
+      )
+      this.syncLiveTransform(scale, clamped.tx, clamped.ty)
       this.setData({
         scale,
-        tx,
-        ty,
-        zoomed: scale > 1.01 || tx !== 0 || ty !== 0,
+        tx: clamped.tx,
+        ty: clamped.ty,
+        zoomed: scale > 1.01 || clamped.tx !== 0 || clamped.ty !== 0,
       })
       return
     }
     if (this.gestureMode === 'draw' && this.touchActive) {
+      this._pressMoved = true
+      this.clearLongPressTimer()
       const t = touches[0]
-      const p = this.viewportToCanvas(t.x, t.y)
-      this.handleTouchPoint(p.x, p.y)
+      const p = this.touchToBoardLocal(t)
+      if (p) {
+        this._lastTouchBoard = p
+        this.handleTouchPoint(p.x, p.y)
+      }
     }
   },
 
   onTouchEnd(e) {
-    // 双指结束后如果还有一个手指在，不切换为 draw（避免误触）
+    this.clearLongPressTimer()
     const remaining = (e.touches || []).length
+    if (
+      remaining === 0 &&
+      this.gestureMode === 'draw' &&
+      this.touchActive &&
+      !this._pressMoved &&
+      this._lastTouchBoard &&
+      Date.now() - this._pressAt <= TAP_MAX_MS
+    ) {
+      this.handleTouchPoint(this._lastTouchBoard.x, this._lastTouchBoard.y)
+    }
     if (remaining === 0) {
       this.gestureMode = 'none'
       this.touchActive = false
       this.lastTouchCell = null
+      this._lastTouchBoard = null
     }
   },
 
   onResetZoom() {
     wx.vibrateShort({ type: 'light' })
-    this.setData({ scale: 1, tx: 0, ty: 0, zoomed: false })
+    const initScale = this.MIN_SCALE || 1
+    this.syncLiveTransform(initScale, 0, 0)
+    this.setData({
+      scale: initScale,
+      tx: 0,
+      ty: 0,
+      zoomed: initScale < 0.999,
+    })
   },
 
-  // 视口坐标（handler 收到的 x/y）→ canvas 原始坐标
-  // 变换是 translate(tx,ty) scale(s)，逆变换 = (v - t) / s
-  viewportToCanvas(vx, vy) {
-    const s = this.data.scale || 1
+  // 当前缩放/平移的实时值（setData 异步，pinch 后立即点击需读这里）
+  getLiveTransform() {
     return {
-      x: (vx - (this.data.tx || 0)) / s,
-      y: (vy - (this.data.ty || 0)) / s,
+      scale: (this._liveScale != null ? this._liveScale : this.data.scale) || 1,
+      tx: this._liveTx != null ? this._liveTx : (this.data.tx || 0),
+      ty: this._liveTy != null ? this._liveTy : (this.data.ty || 0),
     }
+  },
+
+  syncLiveTransform(scale, tx, ty) {
+    this._liveScale = scale
+    this._liveTx = tx
+    this._liveTy = ty
+  },
+
+  // 触摸点 → 棋盘逻辑坐标（clientX + 视口 rect，不能用 touch.x）
+  touchToBoardLocal(touch) {
+    const live = this.getLiveTransform()
+    return boardCoords.touchToBoardLocal(
+      touch,
+      this.boardViewportRect,
+      live.scale,
+      live.tx,
+      live.ty
+    )
   },
 
   // 触点 (cssX, cssY) 相对于 canvas 左上角 → 格 → 尝试填
@@ -374,9 +699,12 @@ Page({
       return
     }
     const target = this.level.grid[r][c]
-    if (!target) return              // 空格
-    if (target !== active) return    // 颜色不对
-    if (this.filled[r][c]) return    // 已填过
+    if (!target) return
+    if (this.filled[r][c]) return
+    if (target !== active) {
+      this.flashWrongCell(r, c)
+      return
+    }
 
     // 计算要填的所有 cells（考虑 bucket + mirror）
     let cells
@@ -413,14 +741,13 @@ Page({
 
   // 应用一批填色：立刻更新数据/画豆子，并触发飞行动画（视觉尾巴）
   applyPlacements(cells, colorKey) {
+    this.pushHistory()
     const hex = this.paletteByKey[colorKey]
-    // 1) 更新数据
     for (const [r, c] of cells) {
       this.filled[r][c] = colorKey
     }
     this.placedCounts[colorKey] = (this.placedCounts[colorKey] || 0) + cells.length
 
-    // 2) 立刻在 beads 层画上（用户手感优先）
     for (const [r, c] of cells) {
       this.paintBeadCell(r, c, hex)
     }
@@ -428,18 +755,28 @@ Page({
     wx.vibrateShort({ type: 'light' })
     audio.play('pop')
     this.stepCount++
+    this.addBounceCells(cells)
 
-    // 3) 更新托盘余量 + 进度
     const newPlaced = Object.values(this.placedCounts).reduce((a, b) => a + b, 0)
+    const rem = (this.targetCounts[colorKey] || 0) - (this.placedCounts[colorKey] || 0)
+    let nextKey = this._activeKey
+    if (rem <= 0) {
+      nextKey = this.pickNextActiveKey()
+      this._activeKey = nextKey
+    }
+
     this.setData({
       placed: newPlaced,
       colors: this.buildColorsData(),
+      activeKey: nextKey,
+      ...this.buildActiveColorMeta(nextKey),
+    }, () => {
+      this.refreshTraySourceRect(nextKey)
     })
 
-    // 4) 触发飞行动画（不阻塞填色）
-    this.spawnBeadDrops(cells, hex)
+    this.spawnBeadDrops(cells, hex, colorKey)
+    this.ensureAnimLoop()
 
-    // 5) 完成检测
     if (newPlaced >= this.data.total) {
       this.onCompleted()
     }
@@ -447,15 +784,36 @@ Page({
 
   // ------- 飞行动画（cv-anim 层） -------
   //
-  // 起点：屏幕正下方（模拟"从托盘弹出"），CSS 内相对棋盘左上角
+  // 起点：当前托盘豆子中心换算到棋盘坐标系
   // 终点：目标格中心
   // 每颗 delay = index × 22ms，视觉像连珠
-  spawnBeadDrops(cells, hex) {
+  getTrayBoardStart(colorKey) {
+    const rect = this.traySourceByKey && this.traySourceByKey[colorKey]
+    const viewport = this.boardViewportRect
+    if (!rect || !viewport) {
+      return {
+        x: this.boardCssPx / 2,
+        y: this.boardCssPx + 40,
+      }
+    }
+    const live = this.getLiveTransform()
+    const centerX = rect.left + rect.width / 2
+    const centerY = rect.top + rect.height / 2
+    return boardCoords.viewportToBoard(
+      centerX - viewport.left,
+      centerY - viewport.top,
+      live.scale,
+      live.tx,
+      live.ty
+    )
+  },
+
+  spawnBeadDrops(cells, hex, colorKey) {
     if (!this.animCanvas || !this.ctxAnim) return
     const cell = this.cellCssPx
-    // 起点大致在棋盘底部下方一段（视觉从"托盘方向"飞来）
-    const startX = this.boardCssPx / 2
-    const startY = this.boardCssPx + 40
+    const start = this.getTrayBoardStart(colorKey)
+    const startX = start.x
+    const startY = start.y
 
     const now = Date.now()
     for (let i = 0; i < cells.length; i++) {
@@ -492,6 +850,10 @@ Page({
     const ctx = this.ctxAnim
     if (!ctx) return
     ctx.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
+    if (!this.data.ironing && !this.data.showCompletion) {
+      this.paintSelectionOverlay(ctx)
+      this.paintFlashAndBounce(ctx)
+    }
 
     const now = Date.now()
     let alive = 0
@@ -501,21 +863,17 @@ Page({
       if (t < 0) { alive++; continue }
       const dur = a.duration
       if (t >= dur) { a.done = true; continue }
-      // 抛物线：X 线性；Y 分两段(先上升到 arc 顶再下落)
       const p = t / dur
       const arcH = Math.max(30, Math.abs(a.toY - a.fromY) * 0.35 + 20)
       const x = a.fromX + (a.toX - a.fromX) * p
       let y
       if (p < 0.45) {
         const p1 = p / 0.45
-        // 抛物线上升段（quad ease-out）
         y = a.fromY + (a.toY - arcH - a.fromY) * (1 - (1 - p1) * (1 - p1))
       } else {
         const p2 = (p - 0.45) / 0.55
-        // 下落段（quad ease-in）
         y = (a.toY - arcH) + (arcH) * (p2 * p2)
       }
-      // 尺寸缩放：起点 0.7 → 峰值 1.1 → 终点 1.0
       const scale = p < 0.15
         ? 0.7 + (p / 0.15) * 0.4
         : p < 0.5 ? 1.1 - ((p - 0.15) / 0.35) * 0.1 : 1.0
@@ -524,17 +882,17 @@ Page({
       alive++
     }
 
-    // 清理已 done 的
     if (alive === 0) {
-      this.animList.length = 0
-      // 停 rAF —— 下次动画再开
+      this.animList = this.animList.filter((a) => !a.done)
+    } else if (this.animList.length > 200) {
+      this.animList = this.animList.filter((a) => !a.done)
+    }
+
+    if (!this.needsAnimLoop()) {
       if (this.animRafId) {
         this.animCanvas.cancelAnimationFrame(this.animRafId)
         this.animRafId = null
       }
-    } else if (this.animList.length > 200) {
-      // 保险：过多历史条目也清一下
-      this.animList = this.animList.filter((a) => !a.done)
     }
   },
 
@@ -545,10 +903,16 @@ Page({
     wx.vibrateShort({ type: 'light' })
     const cur = this.data.activeKey
     const next = cur === key ? '' : key
+    this._activeKey = next
     this.setData({
       activeKey: next,
       tip: this.buildTip(next, this.data.mirror, this.data.bucket),
+      ...this.buildActiveColorMeta(next),
+    }, () => {
+      this.refreshTraySourceRect(next)
     })
+    this.drawSelectionOverlay(next)
+    if (next) this.ensureAnimLoop()
   },
 
   onCycleMirror() {
@@ -594,18 +958,54 @@ Page({
     // 用 finally 保证不论截屏成不成功，弹窗一定会弹出来
     this.runIronScan(1800, () => {
       if (this.destroyed) return
+      // 扫光完 → 撒星芒 3s
+      sparkle.runSparkle(
+        this, this.animCanvas, this.ctxAnim,
+        this.boardCssPx, this.filled, this.cellCssPx,
+        3000,
+        () => {}  // 星芒自己会清 canvas
+      )
+      // 截屏和撒星并行；截完 800ms 后弹弹窗（让玩家看到闪光高潮）
       const finish = () => {
         if (this.destroyed) return
         this.setData({ ironing: false, showCompletion: true })
       }
-      this.captureArtwork().then(finish, (e) => {
+      this.captureArtwork().then(() => setTimeout(finish, 800), (e) => {
         console.warn('[game] capture artwork failed', e)
-        finish()
+        setTimeout(finish, 800)
       })
     })
   },
 
   // 熨烫扫光：在 anim 层画一条自上而下扫过的暖黄色光带
+  paintCompletionSparkles(ctx, progress) {
+    const cell = this.cellCssPx
+    const size = this.level.size
+    const maxSparkles = 24
+    let drawn = 0
+    for (let r = 0; r < size && drawn < maxSparkles; r++) {
+      for (let c = 0; c < size && drawn < maxSparkles; c++) {
+        if (!this.filled[r][c]) continue
+        if ((r * 7 + c * 11 + Math.floor(progress * 18)) % 17 !== 0) continue
+        const cx = c * cell + cell * (0.35 + ((r + c) % 3) * 0.12)
+        const cy = r * cell + cell * (0.32 + ((r * 2 + c) % 3) * 0.12)
+        const radius = Math.max(1.4, cell * (0.16 + 0.06 * Math.sin(progress * Math.PI * 8 + r)))
+        ctx.save()
+        ctx.globalAlpha = 0.5 + 0.45 * Math.sin(progress * Math.PI * 6 + c)
+        ctx.strokeStyle = '#FFFFFF'
+        ctx.lineWidth = Math.max(1, cell * 0.05)
+        ctx.beginPath()
+        ctx.moveTo(cx - radius, cy)
+        ctx.lineTo(cx + radius, cy)
+        ctx.moveTo(cx, cy - radius)
+        ctx.lineTo(cx, cy + radius)
+        ctx.stroke()
+        ctx.restore()
+        drawn++
+      }
+    }
+  },
+
   runIronScan(durationMs, onDone) {
     const ctx = this.ctxAnim
     if (!ctx) { onDone && onDone(); return }
@@ -635,6 +1035,7 @@ Page({
       // 底部一条暖橘色发光线，加强"高温"感
       ctx.fillStyle = 'rgba(255,180,80,0.85)'
       ctx.fillRect(0, centerY - 1, cssPx, 2)
+      this.paintCompletionSparkles(ctx, p)
 
       if (p < 1) {
         cvs.requestAnimationFrame(loop)
@@ -660,23 +1061,19 @@ Page({
         const ctx = cvs.getContext('2d')
         ctx.scale(dpr, dpr)
 
-        // 米黄底 —— 匹配新主题的 board 视觉
-        ctx.fillStyle = '#FFF9E8'
+        ctx.fillStyle = BOARD_BG
         ctx.fillRect(0, 0, cssPx, cssPx)
-
-        // 画静态层的空槽（完成时空槽已经全被覆盖，但保底画一次）
-        const cell = this.cellCssPx
-        const grid = this.level.grid
-        const size = this.level.size
-        for (let r = 0; r < size; r++) {
-          for (let c = 0; c < size; c++) {
-            const k = grid[r][c]
-            if (!k) continue
-            const hex = this.paletteByKey[k]
-            drawEmptySlot(ctx, c * cell, r * cell, cell, hex)
-          }
-        }
+        drawBoardStatic(
+          ctx,
+          cssPx,
+          this.cellCssPx,
+          this.level.grid,
+          this.paletteByKey,
+          this.codeByKey
+        )
         // 画所有已填豆子
+        const cell = this.cellCssPx
+        const size = this.level.size
         for (let r = 0; r < size; r++) {
           for (let c = 0; c < size; c++) {
             const k = this.filled[r][c]
@@ -687,7 +1084,6 @@ Page({
           }
         }
 
-        // 存文件
         wx.canvasToTempFilePath({
           canvas: cvs,
           fileType: 'png',
@@ -725,20 +1121,30 @@ Page({
     wx.vibrateShort({ type: 'light' })
     this.filled = emptyFilled(this.level.size)
     for (const c of this.level.colors) this.placedCounts[c.key] = 0
-    // 清 anim
+    this.history = []
+    this.bounceCells = []
+    this.flashCells = []
     this.animList.length = 0
     if (this.ctxAnim) this.ctxAnim.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
     this.redrawBeadsLayer()
-    // 重置步数/时间
     this.stepCount = 0
     this.startTime = Date.now()
+    const firstKey = this.level.colors[0] ? this.level.colors[0].key : ''
+    this._activeKey = firstKey
     this.setData({
       placed: 0,
       showCompletion: false,
       colors: this.buildColorsData(),
-      tip: this.buildTip(this.data.activeKey, this.data.mirror, this.data.bucket),
+      activeKey: firstKey,
+      canUndo: false,
+      ...this.buildActiveColorMeta(firstKey),
+      tip: this.buildTip(firstKey, this.data.mirror, this.data.bucket),
       statsText: '',
+    }, () => {
+      this.refreshTraySourceRect(firstKey)
     })
+    this.drawSelectionOverlay(firstKey)
+    if (firstKey) this.ensureAnimLoop()
   },
 
   onExit() {

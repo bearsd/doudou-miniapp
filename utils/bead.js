@@ -1,10 +1,4 @@
-// utils/bead.js —— 豆子绘制（萌系版）
-//
-// 新画法要点：
-//   - 豆子外圈更柔和的暗边（-40 而非 -70）
-//   - 主色+高光更明亮，圆角更圆
-//   - 中央十字型高光（真实拼豆珠子中心有小圆孔）
-//   - 空槽用主色淡底 + 中央虚线圆环，看起来像"空的凹槽"
+// utils/bead.js —— 豆子 / 空槽绘制
 
 function shade(hex, amt) {
   const r = Math.max(0, Math.min(255, parseInt(hex.slice(1, 3), 16) + amt))
@@ -35,36 +29,42 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath()
 }
 
-// 画一颗豆子。x/y 是左上角；size 是边长；hex 是主色。
-// melted=true 时是熨烫过的暗色调
+// 画一颗豆子；小尺寸自动 LOD 扁平化
 function drawBead(ctx, x, y, size, hex, melted) {
   if (!hex) return
-  const radius = size * 0.35   // 更圆的圆角
+
+  if (size < 6) {
+    ctx.fillStyle = melted ? shade(hex, -25) : hex
+    roundRectPath(ctx, x, y, size, size, size * 0.25)
+    ctx.fill()
+    return
+  }
+
+  const radius = size / 2
   const shadowSize = size * 0.05
   const darkEdge = shade(hex, melted ? -25 : -40)
   const highlight = shade(hex, 60)
 
-  // 底部软阴影（营造浮起感）
-  if (!melted && size >= 6) {
+  if (!melted && size >= 8) {
     ctx.fillStyle = 'rgba(74, 58, 94, 0.18)'
-    roundRectPath(ctx, x + shadowSize, y + shadowSize * 1.5, size, size, radius)
+    ctx.beginPath()
+    ctx.arc(x + size / 2 + shadowSize, y + size / 2 + shadowSize * 1.5, radius, 0, Math.PI * 2)
     ctx.fill()
   }
 
-  // 外圈暗边
   ctx.fillStyle = darkEdge
-  roundRectPath(ctx, x, y, size, size, radius)
+  ctx.beginPath()
+  ctx.arc(x + size / 2, y + size / 2, radius, 0, Math.PI * 2)
   ctx.fill()
 
-  // 主色内圈（内缩 6%）
   const inX = x + size * 0.06
   const inY = y + size * 0.06
   const inSize = size * 0.88
   ctx.fillStyle = hex
-  roundRectPath(ctx, inX, inY, inSize, inSize, radius * 0.9)
+  ctx.beginPath()
+  ctx.arc(inX + inSize / 2, inY + inSize / 2, inSize / 2, 0, Math.PI * 2)
   ctx.fill()
 
-  // 高光：左上方一小片明亮渐变
   if (size >= 8) {
     const hlSize = size * 0.42
     const hlX = x + size * 0.15
@@ -73,11 +73,11 @@ function drawBead(ctx, x, y, size, hex, melted) {
     grad.addColorStop(0, hexWithAlpha('#FFFFFF', melted ? 0.35 : 0.7))
     grad.addColorStop(1, hexWithAlpha(highlight, 0))
     ctx.fillStyle = grad
-    roundRectPath(ctx, hlX, hlY, hlSize, hlSize, hlSize * 0.5)
+    ctx.beginPath()
+    ctx.arc(hlX + hlSize / 2, hlY + hlSize / 2, hlSize / 2, 0, Math.PI * 2)
     ctx.fill()
   }
 
-  // 中央小孔（真实拼豆珠子中间有孔）
   if (size >= 12) {
     const holeSize = size * 0.18
     const holeX = x + (size - holeSize) / 2
@@ -89,24 +89,56 @@ function drawBead(ctx, x, y, size, hex, melted) {
   }
 }
 
-// 画一格空槽 —— 主色淡底 + 中央虚线圆点/环
-function drawEmptySlot(ctx, x, y, cellSize, hex) {
-  // 主色淡底
-  ctx.fillStyle = hexWithAlpha(hex, 0.22)
-  const pad = Math.max(0.5, cellSize * 0.06)
-  roundRectPath(ctx, x + pad, y + pad, cellSize - pad * 2, cellSize - pad * 2, cellSize * 0.28)
-  ctx.fill()
+// 画一格空槽：圆形凹坑，接近真实拼豆板
+function drawEmptySlot(ctx, x, y, cellSize, hex, code) {
+  const pad = Math.max(0.5, cellSize * 0.05)
+  const innerX = x + pad
+  const innerY = y + pad
+  const innerSize = cellSize - pad * 2
+  const radius = innerSize / 2
 
-  if (cellSize < 8) return
+  if (cellSize < 6) {
+    ctx.fillStyle = hexWithAlpha(hex, 0.5)
+    ctx.beginPath()
+    ctx.arc(innerX + radius, innerY + radius, radius, 0, Math.PI * 2)
+    ctx.fill()
+    return
+  }
 
-  // 中央深色小圆点（不再是硬方块，圆润）
-  const dotSize = cellSize * 0.28
-  const cx = x + cellSize / 2
-  const cy = y + cellSize / 2
-  ctx.fillStyle = hexWithAlpha(hex, 0.55)
+  ctx.fillStyle = hexWithAlpha(hex, 0.18)
   ctx.beginPath()
-  ctx.arc(cx, cy, dotSize / 2, 0, Math.PI * 2)
+  ctx.arc(innerX + radius, innerY + radius, radius, 0, Math.PI * 2)
   ctx.fill()
+
+  const grad = ctx.createRadialGradient(
+    innerX + radius * 0.65,
+    innerY + radius * 0.65,
+    radius * 0.2,
+    innerX + radius,
+    innerY + radius,
+    radius
+  )
+  grad.addColorStop(0, 'rgba(255,255,255,0.55)')
+  grad.addColorStop(0.62, hexWithAlpha(hex, 0.25))
+  grad.addColorStop(1, 'rgba(74,58,94,0.2)')
+  ctx.fillStyle = grad
+  ctx.beginPath()
+  ctx.arc(innerX + radius, innerY + radius, radius, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.strokeStyle = hexWithAlpha(shade(hex, -45), 0.75)
+  ctx.lineWidth = Math.max(0.8, cellSize * 0.06)
+  ctx.beginPath()
+  ctx.arc(innerX + radius, innerY + radius, radius - ctx.lineWidth / 2, 0, Math.PI * 2)
+  ctx.stroke()
+
+  if (cellSize >= 18 && code) {
+    ctx.fillStyle = hexWithAlpha(shade(hex, -60), 0.55)
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = 'bold ' + Math.max(6, Math.floor(cellSize * 0.22)) + 'px sans-serif'
+    ctx.fillText(code, x + cellSize / 2, y + cellSize / 2)
+  }
 }
 
 module.exports = {
