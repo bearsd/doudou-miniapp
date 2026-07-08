@@ -49,7 +49,7 @@
     "disableSWC": true
   },
   "compileType": "miniprogram",
-  "libVersion": "3.5.0",
+  "libVersion": "2.19.4",
   "appid": "wxa74f0219dd592d68",
   "projectname": "doudou-miniapp",
   "condition": {},
