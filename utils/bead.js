@@ -151,21 +151,22 @@ function drawBead(ctx, x, y, size, hex, melted) {
   }
 }
 
-// 画一格空槽 —— 主色圆形凹坑（跟托盘 tray-hole 一致的凹陷视觉，
-// 但底色是"这里该放的那颗豆子的主色"）。
-// 4 层：
-//   1. 主色浅底作圆坑背景
-//   2. 主色深色内阴影（左上角伪 inset shadow）
-//   3. 白色上边高光（右下角伪 outer highlight）
-//   4. 中心暗小圆点（增强"凹进去"感）
+// 画一格空槽 —— 跟托盘 tray-hole 一致的圆形凹坑视觉，
+// 只是"坑的底色"不是固定米黄，而是"该格应该放的豆子颜色"的柔和版本。
+//
+// 用 canvas 复刻托盘 slot 的 CSS 效果：
+//   background          → 主色浅化底
+//   inset 深棕内阴影    → 用 radial-gradient 从左上偏移的暗环
+//   inset 白色内高光    → 用 radial-gradient 从右下偏移的亮环
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
   const cx = x + cellSize / 2
   const cy = y + cellSize / 2
   const pad = Math.max(0.5, cellSize * 0.08)
   const r = cellSize / 2 - pad
 
-  // 1) 主色浅底（比原豆稍浅一点，视觉退到背景）
-  const lightHex = shade(hex, 30)
+  // 1) 主色浅化底（跟托盘 #E5D8B0 一样的中等饱和度）
+  //    通过混入米色让色彩偏 pastel，视觉更接近木托盘
+  const lightHex = mixHex(hex, '#F4E8CE', 0.4)  // 60% 主色 + 40% 米黄
   ctx.fillStyle = lightHex
   ctx.beginPath()
   ctx.arc(cx, cy, r, 0, Math.PI * 2)
@@ -173,32 +174,65 @@ function drawEmptySlot(ctx, x, y, cellSize, hex) {
 
   if (cellSize < 6) return
 
-  // 2) 左上角深色内阴影 —— 用一个稍偏移的深色圆做出"凹进去"的方向感
-  const darkHex = shade(hex, -35)
+  // 2) 左上深色内阴影（模拟 CSS inset shadow）
+  //    做法：一个稍大的深色圆，clip 在坑内，向左上偏移
   ctx.save()
   ctx.beginPath()
   ctx.arc(cx, cy, r, 0, Math.PI * 2)
   ctx.clip()
-  const shadowOff = cellSize * 0.08
-  ctx.fillStyle = hexWithAlpha('#000000', 0.16)
+
+  const shadowOff = cellSize * 0.1
+  // 左上内阴影：深棕偏移到左上，clip 后只有右下露出，形成"左上凹"
+  const grad1 = ctx.createRadialGradient(
+    cx - shadowOff, cy - shadowOff, r * 0.3,
+    cx - shadowOff, cy - shadowOff, r * 1.4
+  )
+  grad1.addColorStop(0, 'rgba(90, 65, 30, 0)')
+  grad1.addColorStop(0.6, 'rgba(90, 65, 30, 0)')
+  grad1.addColorStop(1, 'rgba(90, 65, 30, 0.42)')
+  ctx.fillStyle = grad1
   ctx.beginPath()
-  ctx.arc(cx - shadowOff, cy - shadowOff, r, 0, Math.PI * 2)
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
   ctx.fill()
-  // 3) 右下角淡色高光
-  ctx.fillStyle = hexWithAlpha('#FFFFFF', 0.35)
+
+  // 3) 右下白色高光
+  const grad2 = ctx.createRadialGradient(
+    cx + shadowOff, cy + shadowOff, r * 0.4,
+    cx + shadowOff, cy + shadowOff, r * 1.3
+  )
+  grad2.addColorStop(0, 'rgba(255, 255, 255, 0)')
+  grad2.addColorStop(0.5, 'rgba(255, 255, 255, 0)')
+  grad2.addColorStop(1, 'rgba(255, 255, 255, 0.55)')
+  ctx.fillStyle = grad2
   ctx.beginPath()
-  ctx.arc(cx + shadowOff * 1.1, cy + shadowOff * 1.1, r, 0, Math.PI * 2)
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
   ctx.fill()
+
   ctx.restore()
 
-  if (cellSize < 10) return
+  if (cellSize < 12) return
 
-  // 4) 中心暗小圆点
-  const dotR = cellSize * 0.12
-  ctx.fillStyle = darkHex
+  // 4) 中心深色小圆点，强化"凹陷底部"感（用主色更深版本，跟坑色协调）
+  const dotR = cellSize * 0.09
+  ctx.fillStyle = hexWithAlpha(shade(hex, -30), 0.55)
   ctx.beginPath()
   ctx.arc(cx, cy, dotR, 0, Math.PI * 2)
   ctx.fill()
+}
+
+// 两个 hex 按比例混合。t=0 完全用 a，t=1 完全用 b。
+function mixHex(a, b, t) {
+  const parse = (h) => [
+    parseInt(h.slice(1, 3), 16),
+    parseInt(h.slice(3, 5), 16),
+    parseInt(h.slice(5, 7), 16),
+  ]
+  const [ar, ag, ab] = parse(a)
+  const [br, bg, bb] = parse(b)
+  const r = Math.round(ar + (br - ar) * t)
+  const g = Math.round(ag + (bg - ag) * t)
+  const bl = Math.round(ab + (bb - ab) * t)
+  return 'rgb(' + r + ',' + g + ',' + bl + ')'
 }
 
 module.exports = {
