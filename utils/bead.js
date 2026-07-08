@@ -163,10 +163,11 @@ function drawEmptySlot(ctx, x, y, cellSize, hex) {
   const centerTop = y + (cellSize - inset) / 2
   const centerBottom = y + (cellSize + inset) / 2
 
-  // 空槽底色：主色 65% + 米色 35% pastel 化
-  const baseHex = mixHex(hex, '#FFFEF8', 0.35)
+  // 空槽底色：主色 + 白色 65% 混合。保持色相纯净不偏色，只是变浅。
+  // 白色区域会变成"更白"，粉色会变成"淡粉"，黑色会变成"浅灰"—— 各自对应。
+  const baseHex = mixHex(hex, '#FFFFFF', 0.65)
   // 凹陷时光照反过来：上暗下亮左中右暗
-  const topFace = shade(baseHex, -18)     // 凹陷时顶部在阴影里 → 暗
+  const topFace = shade(baseHex, -12)     // 凹陷时顶部在阴影里 → 暗
   const bottomFace = shade(baseHex, 18)   // 凹陷时底部反射光 → 亮
   const leftFace = shade(baseHex, -8)
   const rightFace = shade(baseHex, 6)
@@ -224,8 +225,8 @@ function drawEmptySlot(ctx, x, y, cellSize, hex) {
   ctx.closePath()
   ctx.fill()
 
-  // 3) 中心平台（凹陷底部，最暗）
-  ctx.fillStyle = shade(baseHex, -25)
+  // 3) 中心平台（凹陷底部，稍暗一点即可）
+  ctx.fillStyle = shade(baseHex, -15)
   ctx.fillRect(centerLeft, centerTop, inset, inset)
 
   ctx.restore()
