@@ -9,12 +9,10 @@ function getTouchClientXY(touch) {
 }
 
 // 拿触摸点相对绑定元素的坐标。
-// 微信小程序：view 的 bindtouchstart/move 里 touch.x/y 就是相对该 view，不用查 rect。
-// 优先用 touch.x/y；缺失时才 fall back 到 clientX - rect.left。
+// 一定用 clientXY - rect.left/top —— touch.x/y 在被 CSS transform:scale 的
+// 父元素上，不同微信版本行为不一致（有时 x 是"缩放前的逻辑坐标"，
+// 有时是"缩放后的样式坐标"），不能依赖。clientXY - rect 是干净的样式坐标。
 function touchViewportXY(touch, rect) {
-  if (touch.x != null && touch.y != null) {
-    return { vx: touch.x, vy: touch.y }
-  }
   if (!rect) return null
   const client = getTouchClientXY(touch)
   if (!client) return null

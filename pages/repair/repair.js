@@ -239,6 +239,12 @@ Page({
     })
   },
 
+  // 每次页面显示都重查一次 viewport rect —— 避免因导航栏/键盘/系统栏
+  // 变化导致缓存 rect 过期，触摸坐标偏移
+  onShow() {
+    this.refreshBoardViewportRect && this.refreshBoardViewportRect()
+  },
+
   // ---------------- 画布 ----------------
 
   initCanvases() {

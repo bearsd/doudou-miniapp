@@ -230,6 +230,12 @@ Page({
     sparkle.stopSparkle(this, this.animCanvas)
   },
 
+  // 每次页面显示都重查一次 viewport rect —— 避免因导航栏/键盘/系统栏
+  // 变化导致缓存 rect 过期，触摸坐标偏移
+  onShow() {
+    this.refreshBoardViewportRect()
+  },
+
   buildColorsData() {
     const out = []
     for (const c of this.level.colors) {
@@ -530,7 +536,13 @@ Page({
       this.gestureMode = 'zoom'
       this.touchActive = false
       this.lastTouchCell = null
-      this.refreshBoardViewportRect()
+      // rect 可能是 null（第一次触摸），阻塞查一次；查回来前拒绝这一次 pinch
+      // 避免用 (0,0) fallback 导致缩放锚点错在左上角
+      if (!this.boardViewportRect) {
+        this.refreshBoardViewportRect()
+        this.gestureMode = 'none'
+        return
+      }
       const t1 = touches[0], t2 = touches[1]
       const c1 = boardCoords.getTouchClientXY(t1)
       const c2 = boardCoords.getTouchClientXY(t2)
@@ -543,7 +555,12 @@ Page({
       this.pinchStartScale = live.scale
       this.pinchStartTx = live.tx
       this.pinchStartTy = live.ty
-      this.pinchStartMid = boardCoords.pinchMidToViewport(t1, t2, this.boardViewportRect) || { vx: 0, vy: 0 }
+      const mid = boardCoords.pinchMidToViewport(t1, t2, this.boardViewportRect)
+      if (!mid) {
+        this.gestureMode = 'none'
+        return
+      }
+      this.pinchStartMid = mid
       return
     }
     // 单指 —— 填色模式（短按/滑动填色，长按预览）
