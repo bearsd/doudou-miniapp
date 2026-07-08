@@ -1,9 +1,8 @@
-// utils/thumbnail.js —— 关卡缩略图（萌系版）
-// 用 utils/bead.js 的 drawBead 保持视觉一致
+// utils/thumbnail.js —— 关卡缩略图（跟主玩法/修复模式视觉完全一致）
 
-const { drawBead } = require('./bead.js')
+const { drawBead, drawEmptySlot } = require('./bead.js')
 
-const MAX_CELLS = 32   // 提高到 32，缩略图更清晰
+const MAX_CELLS = 32   // 缩略图最大分辨率 32×32；再大就 downsample
 
 function downsampleGrid(grid, maxSize) {
   const srcSize = grid.length
@@ -24,7 +23,10 @@ function downsampleGrid(grid, maxSize) {
 // ctx: canvas 2D context
 // canvasPx: 画布物理像素边长（已含 dpr 缩放）
 // level: { size, colors, grid }
-// bgColor: 底色（默认淡奶油）
+// bgColor: 缩略图卡片底色（默认淡奶油）
+//
+// 缩略图 = 一张"预览完成图"：跟玩法页一样，先画淡色空槽背景 + 深色凹坑，
+// 目标格全部填上豆子（因为缩略图是完成态）
 function drawLevelThumbnail(ctx, canvasPx, level, bgColor) {
   const grid = downsampleGrid(level.grid, MAX_CELLS)
   const n = grid.length
@@ -32,7 +34,7 @@ function drawLevelThumbnail(ctx, canvasPx, level, bgColor) {
   const palette = {}
   for (const c of level.colors) palette[c.key] = c.hex
 
-  // 圆角底 + 淡阴影
+  // 圆角底
   ctx.fillStyle = bgColor || '#FFF9E8'
   const outerR = Math.max(4, canvasPx * 0.06)
   roundRect(ctx, 0, 0, canvasPx, canvasPx, outerR)
@@ -42,7 +44,7 @@ function drawLevelThumbnail(ctx, canvasPx, level, bgColor) {
   const inner = canvasPx - pad * 2
   const cell = inner / n
 
-  // 小尺寸时豆子画得逼真；很小的时候（cell < 4）改成扁平色块（省性能又不糊）
+  // 每格 < 4px：直接扁平色块（缩略图太小画细节就是噪点）
   if (cell < 4) {
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
@@ -55,14 +57,19 @@ function drawLevelThumbnail(ctx, canvasPx, level, bgColor) {
     return
   }
 
-  // 用真豆子画（跟 game 页视觉完全一致）
+  // 有目标色的格：先画空槽（淡色背景 + 凹坑），再叠上豆子
+  // 视觉跟主玩法完成态完全一致
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       const k = grid[y][x]
       if (!k) continue
-      const beadSize = cell * 0.92
+      const hex = palette[k]
+      // 空槽（跟 game/repair 页一致）
+      drawEmptySlot(ctx, pad + x * cell, pad + y * cell, cell, hex)
+      // 豆子（0.78 尺寸，跟玩法页一致）
+      const beadSize = cell * 0.78
       const off = (cell - beadSize) / 2
-      drawBead(ctx, pad + x * cell + off, pad + y * cell + off, beadSize, palette[k], false)
+      drawBead(ctx, pad + x * cell + off, pad + y * cell + off, beadSize, hex, false)
     }
   }
 }
