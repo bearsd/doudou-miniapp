@@ -107,7 +107,7 @@ Page({
     locked: 0,
     slots: [],              // (SlotBead|null)[24]
     slotsFilled: 0,
-    unlockedSlots: 12,      // 前 N 个槽可用；其他显示 🔒，点击弹问答
+    unlockedSlots: 5,      // 前 N 个槽可用；其他显示 🔒，点击弹问答
     selection: null,        // { kind:'board', colorKey, cells:[[r,c]...] } | { kind:'slot', colorKey, slotIdxs:[i...] } | null
     selectionCount: 0,
     boardCssPx: 300,
@@ -411,7 +411,7 @@ Page({
     this.setData({
       slots,
       slotsFilled: 0,
-      unlockedSlots: 12,
+      unlockedSlots: 5,
       locked: countLocked(this.board),
       selection: null,
       selectionCount: 0,
