@@ -107,6 +107,7 @@ Page({
     locked: 0,
     slots: [],              // (SlotBead|null)[24]
     slotsFilled: 0,
+    unlockedSlots: 12,      // 前 N 个槽可用；其他显示 🔒，点击弹问答
     selection: null,        // { kind:'board', colorKey, cells:[[r,c]...] } | { kind:'slot', colorKey, slotIdxs:[i...] } | null
     selectionCount: 0,
     boardCssPx: 300,
@@ -117,6 +118,8 @@ Page({
     scale: 1, tx: 0, ty: 0, zoomed: false,
     statsText: '',
     guideHand: { show: false, x: 0, y: 0 },
+    // 问答弹窗：{ show, question, answer(true/false 期望的正确答案) }
+    quiz: null,
   },
 
   level: null,
@@ -156,7 +159,7 @@ Page({
       this.codeByKey[c.key] = c.code
     }
 
-    const st = buildScrambledState(level, 0)
+    const st = buildScrambledState(level, 0, 0.4)
     this.board = st.board
     const slots = new Array(TRAY_SLOT_COUNT).fill(null)
 
@@ -402,12 +405,13 @@ Page({
     this.history = []
     this.stepCount = 0
     this.startTime = Date.now()
-    const st = buildScrambledState(this.level, 0)
+    const st = buildScrambledState(this.level, 0, 0.4)
     this.board = st.board
     const slots = new Array(TRAY_SLOT_COUNT).fill(null)
     this.setData({
       slots,
       slotsFilled: 0,
+      unlockedSlots: 12,
       locked: countLocked(this.board),
       selection: null,
       selectionCount: 0,
@@ -416,6 +420,7 @@ Page({
       scale: 1, tx: 0, ty: 0, zoomed: false,
       tip: '点错位豆选中一片同色 · 锁定豆不响应',
       statsText: '',
+      quiz: null,
     })
     this.drawStatic()
     this.drawAllBeads()
@@ -646,7 +651,15 @@ Page({
 
   onSlotTap(e) {
     if (this.data.showCompletion) return
+    if (this.data.quiz) return  // 弹窗打开时忽略
     const idx = +e.currentTarget.dataset.i
+
+    // 锁定槽 → 弹问答
+    if (idx >= this.data.unlockedSlots) {
+      this.openQuiz()
+      return
+    }
+
     const slot = this.data.slots[idx]
     const sel = this.data.selection
 
@@ -656,15 +669,22 @@ Page({
         this.flashTip('先点棋盘上一颗错位豆')
         return
       }
-      // 把选中的棋盘豆一批扔进托盘
-      const emptyCount = this.data.slots.filter((s) => s === null).length
-      if (emptyCount === 0) { this.flashTip('托盘满了'); return }
+      // 把选中的棋盘豆一批扔进托盘（只能扔到已解锁的空槽）
+      const availableEmpty = this.data.slots
+        .slice(0, this.data.unlockedSlots)
+        .filter((s) => s === null).length
+      if (availableEmpty === 0) { this.flashTip('托盘满了'); return }
       this.pushHistory()
       const nextSlots = this.data.slots.slice()
       let placed = 0
       const changed = []
+      const cap = this.data.unlockedSlots
       for (const [br, bc] of sel.cells) {
-        const freeIdx = nextSlots.findIndex((s) => s === null)
+        // 只在已解锁范围内找空槽
+        let freeIdx = -1
+        for (let i = 0; i < cap; i++) {
+          if (nextSlots[i] === null) { freeIdx = i; break }
+        }
         if (freeIdx < 0) break
         nextSlots[freeIdx] = {
           colorKey: sel.colorKey,
@@ -778,6 +798,76 @@ Page({
         if (!res || !res[0] || !res[0].node) return
         runBeadFly(this, res[0].node, this.ctxAnim, this.boardCssPx, this.boardCssPx, tasks)
       })
+  },
+
+  // ---------------- Quiz 弹窗（解锁更多槽） ----------------
+
+  // 题库：{ q: 题目, ans: 正确答案 true/false }
+  _quizPool: [
+    { q: '熊柳是不是最厉害的？', ans: true },
+    { q: '拼豆需要用胶水粘合吗？', ans: false },
+    { q: '真实拼豆珠子熨烫后会融合固定吗？', ans: true },
+    { q: '拼豆板上的钉子是圆的吗？', ans: true },
+    { q: '拼豆游戏起源于中国吗？', ans: false },
+    { q: '同色的豆子可以互换位置也不影响图案吗？', ans: true },
+    { q: '拼豆板越大越好玩吗？', ans: true },
+    { q: '一次熨烫可以让所有豆子融合吗？', ans: true },
+  ],
+
+  openQuiz() {
+    wx.vibrateShort({ type: 'light' })
+    const pool = this._quizPool
+    const q = pool[Math.floor(Math.random() * pool.length)]
+    this.setData({ quiz: { question: q.q, ans: q.ans } })
+  },
+
+  onQuizClose() {
+    this.setData({ quiz: null })
+  },
+
+  onQuizAnswer(e) {
+    if (!this.data.quiz) return
+    const userAns = e.currentTarget.dataset.ans === 'true'
+    const correct = userAns === this.data.quiz.ans
+    if (correct) {
+      audio.play('complete')
+      wx.vibrateShort({ type: 'medium' })
+      const next = Math.min(24, this.data.unlockedSlots + 1)
+      wx.showToast({ title: '回答正确 +1 槽', icon: 'success' })
+      this.setData({ quiz: null, unlockedSlots: next })
+    } else {
+      audio.play('error')
+      wx.vibrateShort({ type: 'medium' })
+      const next = Math.max(1, this.data.unlockedSlots - 1)
+      wx.showToast({ title: '回答错误 -1 槽', icon: 'none' })
+      // 如果收缩后有豆子在被锁定的槽里，收回到棋盘
+      this.handleSlotShrink(next)
+      this.setData({ quiz: null, unlockedSlots: next })
+    }
+  },
+
+  // 槽收缩后，被锁定范围内的豆子送回原位（放回棋盘 current）
+  handleSlotShrink(newCap) {
+    const nextSlots = this.data.slots.slice()
+    for (let i = newCap; i < nextSlots.length; i++) {
+      const s = nextSlots[i]
+      if (!s) continue
+      // 找棋盘上原目标位置放回（如果原位现在空）
+      const board = this.board
+      const r = s.fromRow, c = s.fromCol
+      if (board[r] && board[r][c] && !board[r][c].current) {
+        board[r][c].current = s.colorKey
+        board[r][c].locked = (s.colorKey === board[r][c].target)
+        this.paintCellBead(r, c)
+      }
+      nextSlots[i] = null
+    }
+    const normalized = normalizeSlots(nextSlots)
+    this.setData({
+      slots: normalized,
+      slotsFilled: normalized.filter(Boolean).length,
+      locked: countLocked(this.board),
+    })
   },
 
   flashTip(text) {

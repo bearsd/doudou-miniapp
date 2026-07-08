@@ -58,25 +58,42 @@
 
   <view class="tray-wrap">
     <view class="tray-header">
-      <text class="tray-label">临时槽 {{slotsFilled}} / 24</text>
+      <text class="tray-label">临时槽 {{slotsFilled}} / {{unlockedSlots}}</text>
     </view>
     <view class="slot-grid">
       <view
         wx:for="{{slots}}"
         wx:key="index"
-        class="slot {{item ? '' : 'slot-empty'}} {{selection && selection.kind === 'slot' && selection.slotIdxs && selection.slotIdxs.indexOf(index) >= 0 ? 'slot-selected' : ''}}"
+        class="slot {{index >= unlockedSlots ? 'slot-locked' : (item ? '' : 'slot-empty')}} {{selection && selection.kind === 'slot' && selection.slotIdxs && selection.slotIdxs.indexOf(index) >= 0 ? 'slot-selected' : ''}}"
         data-i="{{index}}"
         bindtap="onSlotTap"
         hover-class="none"
       >
         <view
-          wx:if="{{item}}"
+          wx:if="{{index < unlockedSlots && item}}"
           class="slot-bead"
           style="background-color:{{item.hex || ''}};"
         ></view>
+        <text wx:if="{{index >= unlockedSlots}}" class="slot-lock">🔒</text>
       </view>
     </view>
     <text class="tip">{{tip}}</text>
+  </view>
+
+  <!-- 答题弹窗 -->
+  <view wx:if="{{quiz}}" class="modal-mask" bindtap="onQuizClose">
+    <view class="modal quiz-modal" catch:tap="noop">
+      <text class="quiz-title">答对解锁 · 答错扣槽</text>
+      <text class="quiz-question">{{quiz.question}}</text>
+      <view class="modal-btns">
+        <view class="modal-btn quiz-btn-yes" bindtap="onQuizAnswer" data-ans="true" hover-class="none">
+          <text>是</text>
+        </view>
+        <view class="modal-btn quiz-btn-no" bindtap="onQuizAnswer" data-ans="false" hover-class="none">
+          <text>否</text>
+        </view>
+      </view>
+    </view>
   </view>
 
   <view wx:if="{{showCompletion}}" class="modal-mask" bindtap="noop">

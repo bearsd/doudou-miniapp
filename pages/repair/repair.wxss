@@ -150,8 +150,19 @@
 .slot-empty {
   /* 空槽保持凹陷 */
 }
+/* 锁定的槽 —— 深灰底 + 🔒 图标 */
+.slot-locked {
+  background: #C8C0BC;
+  box-shadow:
+    inset 3rpx 4rpx 6rpx rgba(60, 45, 40, 0.35),
+    inset -2rpx -3rpx 5rpx rgba(255, 255, 255, 0.25);
+}
+.slot-lock {
+  font-size: 26rpx;
+  opacity: 0.75;
+}
 /* 有豆子时 —— 覆盖内阴影，做出"豆子躺在凹坑里"的效果 */
-.slot:not(.slot-empty) {
+.slot:not(.slot-empty):not(.slot-locked) {
   box-shadow:
     inset 4rpx 5rpx 6rpx rgba(90, 65, 30, 0.35);
 }
@@ -284,4 +295,33 @@
 }
 .modal-btn-share::after {
   border: none;
+}
+
+/* Quiz 弹窗 */
+.quiz-modal {
+  width: 620rpx;
+  padding: 50rpx 40rpx 40rpx;
+}
+.quiz-title {
+  color: var(--color-accent);
+  font-size: 26rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+.quiz-question {
+  margin-top: 24rpx;
+  color: var(--color-ink);
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 2rpx;
+  text-align: center;
+}
+.quiz-btn-yes {
+  background: var(--color-success);
+  color: #FFFFFF;
+}
+.quiz-btn-no {
+  background: var(--color-danger);
+  color: #FFFFFF;
 }
