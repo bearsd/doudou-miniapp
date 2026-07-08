@@ -44,6 +44,14 @@ function roundRectPath(ctx, x, y, w, h, r) {
 // melted=true 表示 "已锁定/放对了" —— 用高饱和 + 明亮高光，跟错位豆形成对比
 function drawBead(ctx, x, y, size, hex, melted) {
   if (!hex) return
+
+  // 小尺寸豆子（<7px）降级为纯色方块，避免梯形亚像素锯齿导致的"错乱"
+  if (size < 7) {
+    ctx.fillStyle = melted ? shade(hex, 15) : hex
+    ctx.fillRect(x, y, size, size)
+    return
+  }
+
   const radius = size * 0.15
   const insetRatio = 0.32
   const inset = size * insetRatio
@@ -162,7 +170,8 @@ function drawEmptySlot(ctx, x, y, cellSize, hex) {
   ctx.fillStyle = bgHex
   ctx.fillRect(x, y, cellSize, cellSize)
 
-  if (cellSize < 4) return
+  // 小尺寸格降级：只画淡色背景，不加中央凹坑（避免小尺寸锯齿"错乱"感）
+  if (cellSize < 7) return
 
   // 2) 中央方形圆角凹坑
   const dotSize = cellSize * 0.78

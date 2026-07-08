@@ -75,21 +75,17 @@ function clampBoardTranslate(tx, ty, boardCssPx, scale, viewportCssPx) {
 function computeBoardLayout(levelSize, screenWidth, marginRpx) {
   const marginPx = (marginRpx / 750) * screenWidth
   const maxPx = screenWidth - marginPx * 2
-  const isLarge = levelSize >= 32
-  let cellCssPx
-  if (isLarge) {
-    cellCssPx = Math.max(8, Math.min(10, Math.floor(maxPx / levelSize)))
-    if (levelSize >= 48) cellCssPx = Math.max(8, cellCssPx)
-  } else {
-    cellCssPx = Math.max(4, Math.floor(maxPx / levelSize))
-  }
+  // 每格 = "塞满屏幕的最大整数像素"，保底 4px。
+  // 这样 16 关 20px、32 关 10px、64 关 5px，都一屏能看完，视觉紧凑
+  // 想看细节双指放大就行
+  const cellCssPx = Math.max(4, Math.floor(maxPx / levelSize))
   const boardCssPx = cellCssPx * levelSize
-  const viewportCssPx = Math.min(boardCssPx, maxPx)
+  const viewportCssPx = boardCssPx
   return {
     cellCssPx,
     boardCssPx,
     viewportCssPx,
-    boardOverflow: boardCssPx > viewportCssPx,
+    boardOverflow: false,
   }
 }
 
