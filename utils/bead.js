@@ -151,21 +151,53 @@ function drawBead(ctx, x, y, size, hex, melted) {
   }
 }
 
-// 画一格空槽
+// 画一格空槽 —— 主色圆形凹坑（跟托盘 tray-hole 一致的凹陷视觉，
+// 但底色是"这里该放的那颗豆子的主色"）。
+// 4 层：
+//   1. 主色浅底作圆坑背景
+//   2. 主色深色内阴影（左上角伪 inset shadow）
+//   3. 白色上边高光（右下角伪 outer highlight）
+//   4. 中心暗小圆点（增强"凹进去"感）
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
-  ctx.fillStyle = hexWithAlpha(hex, 0.22)
-  const pad = Math.max(0.5, cellSize * 0.06)
-  roundRectPath(ctx, x + pad, y + pad, cellSize - pad * 2, cellSize - pad * 2, cellSize * 0.28)
-  ctx.fill()
-
-  if (cellSize < 8) return
-
-  const dotSize = cellSize * 0.28
   const cx = x + cellSize / 2
   const cy = y + cellSize / 2
-  ctx.fillStyle = hexWithAlpha(hex, 0.55)
+  const pad = Math.max(0.5, cellSize * 0.08)
+  const r = cellSize / 2 - pad
+
+  // 1) 主色浅底（比原豆稍浅一点，视觉退到背景）
+  const lightHex = shade(hex, 30)
+  ctx.fillStyle = lightHex
   ctx.beginPath()
-  ctx.arc(cx, cy, dotSize / 2, 0, Math.PI * 2)
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.fill()
+
+  if (cellSize < 6) return
+
+  // 2) 左上角深色内阴影 —— 用一个稍偏移的深色圆做出"凹进去"的方向感
+  const darkHex = shade(hex, -35)
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.clip()
+  const shadowOff = cellSize * 0.08
+  ctx.fillStyle = hexWithAlpha('#000000', 0.16)
+  ctx.beginPath()
+  ctx.arc(cx - shadowOff, cy - shadowOff, r, 0, Math.PI * 2)
+  ctx.fill()
+  // 3) 右下角淡色高光
+  ctx.fillStyle = hexWithAlpha('#FFFFFF', 0.35)
+  ctx.beginPath()
+  ctx.arc(cx + shadowOff * 1.1, cy + shadowOff * 1.1, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+
+  if (cellSize < 10) return
+
+  // 4) 中心暗小圆点
+  const dotR = cellSize * 0.12
+  ctx.fillStyle = darkHex
+  ctx.beginPath()
+  ctx.arc(cx, cy, dotR, 0, Math.PI * 2)
   ctx.fill()
 }
 
