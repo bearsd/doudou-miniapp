@@ -135,7 +135,7 @@
 .slot {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 50%;
+  border-radius: 22%;
   background: #E5D8B0;
   display: flex;
   align-items: center;
@@ -183,7 +183,7 @@
 .slot-bead {
   width: 74%;
   height: 74%;
-  border-radius: 50%;
+  border-radius: 22%;
   position: relative;
   box-shadow:
     inset -4rpx -5rpx 0 rgba(0, 0, 0, 0.2),
@@ -197,7 +197,7 @@
   top: 15%;
   width: 28%;
   height: 24%;
-  border-radius: 50%;
+  border-radius: 40%;
   background: rgba(255, 255, 255, 0.55);
 }
 

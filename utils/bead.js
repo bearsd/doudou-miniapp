@@ -152,28 +152,60 @@ function drawBead(ctx, x, y, size, hex, melted) {
   }
 }
 
-// 画一格空槽 —— 两层结构（跟参考图一致）：
+// 画一格空槽 —— 三层结构：
 //   1. 整格背景：淡色方形铺满（无边框、无 pad）
-//   2. 中央深色凹坑：方形圆角（跟豆子形状一致），豆子大小
-// 视觉上像"拼豆板上有一个方形凹槽，看进去是底部的暗色"
+//   2. 中央深色方形圆角坑（跟豆子形状+大小一致）
+//   3. 坑内加渐变阴影：左上暗右下亮，做出"凹进去"感
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
-  // 1) 整格淡色背景（主色 + 白色 65% 混合，保留色相不偏色）
+  // 1) 整格淡色背景
   const bgHex = mixHex(hex, '#FFFFFF', 0.65)
   ctx.fillStyle = bgHex
   ctx.fillRect(x, y, cellSize, cellSize)
 
   if (cellSize < 4) return
 
-  // 2) 中央方形圆角凹坑（跟豆子形状一致，方便豆子精准嵌合）
-  //    尺寸 = 豆子大小 0.66，圆角 = 豆子圆角比例 0.15
-  //    颜色 = 主色 shade(-45)，跟 drawBead 未锁定豆子的外壳边框一致
+  // 2) 中央方形圆角凹坑
   const dotSize = cellSize * 0.66
   const dotX = x + (cellSize - dotSize) / 2
   const dotY = y + (cellSize - dotSize) / 2
   const dotRadius = dotSize * 0.15
-  ctx.fillStyle = shade(hex, -45)
+  const darkHex = shade(hex, -45)
+  ctx.fillStyle = darkHex
   roundRectPath(ctx, dotX, dotY, dotSize, dotSize, dotRadius)
   ctx.fill()
+
+  if (cellSize < 10) return
+
+  // 3) 凹陷感 —— 坑内左上加暗线，右下加亮线
+  ctx.save()
+  roundRectPath(ctx, dotX, dotY, dotSize, dotSize, dotRadius)
+  ctx.clip()
+
+  // 左上一圈更暗的阴影（模拟坑口内壁）
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)'
+  roundRectPath(
+    ctx,
+    dotX - dotSize * 0.08,
+    dotY - dotSize * 0.08,
+    dotSize,
+    dotSize,
+    dotRadius
+  )
+  ctx.fill()
+
+  // 右下一圈亮色高光（模拟对侧内壁被光照到）
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.15)'
+  roundRectPath(
+    ctx,
+    dotX + dotSize * 0.08,
+    dotY + dotSize * 0.08,
+    dotSize,
+    dotSize,
+    dotRadius
+  )
+  ctx.fill()
+
+  ctx.restore()
 }
 
 // 两个 hex 按比例混合。t=0 完全用 a，t=1 完全用 b。
