@@ -151,62 +151,82 @@ function drawBead(ctx, x, y, size, hex, melted) {
   }
 }
 
-// 画一格空槽 —— 跟托盘 tray-hole 一致的圆形凹坑视觉，
-// 只是"坑的底色"不是固定米黄，而是"该格应该放的豆子颜色"的柔和版本。
-//
-// 用 canvas 复刻托盘 slot 的 CSS 效果：
-//   background          → 主色浅化底
-//   inset 深棕内阴影    → 用 radial-gradient 从左上偏移的暗环
-//   inset 白色内高光    → 用 radial-gradient 从右下偏移的亮环
+// 画一格空槽 —— "豆子的负空间"效果
+// 跟 drawBead 一样的方形圆角 + 4 梯形面，但光照颠倒（上暗下亮）产生"凹陷"感。
+// 底色 = 该格该放的豆子色的柔和淡化版，让玩家一眼看出该放什么色。
 function drawEmptySlot(ctx, x, y, cellSize, hex) {
-  const cx = x + cellSize / 2
-  const cy = y + cellSize / 2
-  const pad = Math.max(0.5, cellSize * 0.08)
-  const r = cellSize / 2 - pad
+  const radius = cellSize * 0.15
+  const insetRatio = 0.32
+  const inset = cellSize * insetRatio
+  const centerLeft = x + (cellSize - inset) / 2
+  const centerRight = x + (cellSize + inset) / 2
+  const centerTop = y + (cellSize - inset) / 2
+  const centerBottom = y + (cellSize + inset) / 2
 
-  // 1) 主色浅化底（跟托盘 #E5D8B0 一样的中等饱和度）
-  //    通过混入米色让色彩偏 pastel，视觉更接近木托盘
-  const lightHex = mixHex(hex, '#F4E8CE', 0.4)  // 60% 主色 + 40% 米黄
-  ctx.fillStyle = lightHex
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  // 空槽底色：主色 65% + 米色 35% pastel 化
+  const baseHex = mixHex(hex, '#FFFEF8', 0.35)
+  // 凹陷时光照反过来：上暗下亮左中右暗
+  const topFace = shade(baseHex, -18)     // 凹陷时顶部在阴影里 → 暗
+  const bottomFace = shade(baseHex, 18)   // 凹陷时底部反射光 → 亮
+  const leftFace = shade(baseHex, -8)
+  const rightFace = shade(baseHex, 6)
+  const edgeHex = shade(baseHex, -22)
+
+  // 1) 外壳（边缘暗色，让梯形接缝透出形成 X 感）
+  ctx.fillStyle = edgeHex
+  roundRectPath(ctx, x, y, cellSize, cellSize, radius)
   ctx.fill()
 
-  if (cellSize < 6) return
-
-  // 2) 左上深色内阴影（模拟 CSS inset shadow）
-  //    做法：一个稍大的深色圆，clip 在坑内，向左上偏移
+  // 2) 4 个梯形面 —— clip 到圆角内
   ctx.save()
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  roundRectPath(ctx, x, y, cellSize, cellSize, radius)
   ctx.clip()
 
-  const shadowOff = cellSize * 0.1
-  // 左上内阴影：深棕偏移到左上，clip 后只有右下露出，形成"左上凹"
-  const grad1 = ctx.createRadialGradient(
-    cx - shadowOff, cy - shadowOff, r * 0.3,
-    cx - shadowOff, cy - shadowOff, r * 1.4
-  )
-  grad1.addColorStop(0, 'rgba(90, 65, 30, 0)')
-  grad1.addColorStop(0.6, 'rgba(90, 65, 30, 0)')
-  grad1.addColorStop(1, 'rgba(90, 65, 30, 0.42)')
-  ctx.fillStyle = grad1
+  const gap = Math.max(0.5, cellSize * 0.02)
+
+  // 上梯形（凹陷 → 暗）
+  ctx.fillStyle = topFace
   ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.moveTo(x + gap, y + gap)
+  ctx.lineTo(x + cellSize - gap, y + gap)
+  ctx.lineTo(centerRight - gap * 0.7, centerTop - gap * 0.7)
+  ctx.lineTo(centerLeft + gap * 0.7, centerTop - gap * 0.7)
+  ctx.closePath()
   ctx.fill()
 
-  // 3) 右下白色高光
-  const grad2 = ctx.createRadialGradient(
-    cx + shadowOff, cy + shadowOff, r * 0.4,
-    cx + shadowOff, cy + shadowOff, r * 1.3
-  )
-  grad2.addColorStop(0, 'rgba(255, 255, 255, 0)')
-  grad2.addColorStop(0.5, 'rgba(255, 255, 255, 0)')
-  grad2.addColorStop(1, 'rgba(255, 255, 255, 0.55)')
-  ctx.fillStyle = grad2
+  // 下梯形（凹陷 → 亮）
+  ctx.fillStyle = bottomFace
   ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.moveTo(x + gap, y + cellSize - gap)
+  ctx.lineTo(x + cellSize - gap, y + cellSize - gap)
+  ctx.lineTo(centerRight - gap * 0.7, centerBottom + gap * 0.7)
+  ctx.lineTo(centerLeft + gap * 0.7, centerBottom + gap * 0.7)
+  ctx.closePath()
   ctx.fill()
+
+  // 左梯形
+  ctx.fillStyle = leftFace
+  ctx.beginPath()
+  ctx.moveTo(x + gap, y + gap)
+  ctx.lineTo(x + gap, y + cellSize - gap)
+  ctx.lineTo(centerLeft - gap * 0.7, centerBottom + gap * 0.7)
+  ctx.lineTo(centerLeft - gap * 0.7, centerTop - gap * 0.7)
+  ctx.closePath()
+  ctx.fill()
+
+  // 右梯形
+  ctx.fillStyle = rightFace
+  ctx.beginPath()
+  ctx.moveTo(x + cellSize - gap, y + gap)
+  ctx.lineTo(x + cellSize - gap, y + cellSize - gap)
+  ctx.lineTo(centerRight + gap * 0.7, centerBottom + gap * 0.7)
+  ctx.lineTo(centerRight + gap * 0.7, centerTop - gap * 0.7)
+  ctx.closePath()
+  ctx.fill()
+
+  // 3) 中心平台（凹陷底部，最暗）
+  ctx.fillStyle = shade(baseHex, -25)
+  ctx.fillRect(centerLeft, centerTop, inset, inset)
 
   ctx.restore()
 }
