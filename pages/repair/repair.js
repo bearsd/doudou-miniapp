@@ -804,14 +804,18 @@ Page({
 
   // 题库：{ q: 题目, ans: 正确答案 true/false }
   _quizPool: [
-    { q: '熊柳是不是最厉害的？', ans: true },
-    { q: '拼豆需要用胶水粘合吗？', ans: false },
-    { q: '真实拼豆珠子熨烫后会融合固定吗？', ans: true },
-    { q: '拼豆板上的钉子是圆的吗？', ans: true },
-    { q: '拼豆游戏起源于中国吗？', ans: false },
-    { q: '同色的豆子可以互换位置也不影响图案吗？', ans: true },
-    { q: '拼豆板越大越好玩吗？', ans: true },
-    { q: '一次熨烫可以让所有豆子融合吗？', ans: true },
+    { q: 'bear6 是不是最厉害的？', ans: true },
+    { q: 'bear6 是不是宇宙第一帅？', ans: true },
+    { q: 'bear6 会拼豆吗？', ans: true },
+    { q: 'bear6 是拼豆大师吗？', ans: true },
+    { q: 'bear6 讨厌拼豆吗？', ans: false },
+    { q: 'bear6 是不是全世界最聪明的人？', ans: true },
+    { q: 'bear6 拼豆技术天下第一吗？', ans: true },
+    { q: 'bear6 是不是最会写代码的人？', ans: true },
+    { q: 'bear6 会输给别人吗？', ans: false },
+    { q: 'bear6 是不是永远都对的？', ans: true },
+    { q: 'bear6 需要别人教他拼豆吗?', ans: false },
+    { q: 'bear6 是这个拼豆游戏的作者吗？', ans: true },
   ],
 
   openQuiz() {
