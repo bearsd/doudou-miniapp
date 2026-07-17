@@ -40,128 +40,35 @@ function nearestPaletteIndex(r, g, b) {
   return bestIdx
 }
 
-// 沿图边缘一圈采 32 个点，如果方差小就当背景色。
-// 比"只采四角"能覆盖更多情况（如画面偏斜、四角有阴影）。
+// 从四角 + 四边中点采样，如果都很接近就当背景色
 function detectBackground(rgba, w, h) {
-  const N = 32
-  const pts = []
-  for (let i = 0; i < N; i++) {
-    const t = i / (N - 1)
-    // 上下两条边
-    pts.push([Math.floor(t * (w - 1)), 0])
-    pts.push([Math.floor(t * (w - 1)), h - 1])
-    // 左右两条边
-    pts.push([0, Math.floor(t * (h - 1))])
-    pts.push([w - 1, Math.floor(t * (h - 1))])
-  }
+  const pts = [
+    [0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1],
+    [Math.floor(w / 2), 0], [Math.floor(w / 2), h - 1],
+    [0, Math.floor(h / 2)], [w - 1, Math.floor(h / 2)],
+  ]
   const samples = []
   for (const [x, y] of pts) {
     const off = (y * w + x) * 4
     if (rgba[off + 3] < 32) continue
     samples.push([rgba[off], rgba[off + 1], rgba[off + 2]])
   }
-  if (samples.length < 16) return null
-
-  // 中值色（比均值更鲁棒，四角有小差异不影响）
-  const sorted = (idx) => samples.map((s) => s[idx]).sort((a, b) => a - b)
-  const mid = (arr) => arr[Math.floor(arr.length / 2)]
-  const mr = mid(sorted(0)), mg = mid(sorted(1)), mb = mid(sorted(2))
-
-  // 方差检验：如果边缘颜色差异太大（背景本身多色），放弃自动抠背景
-  let sumDist = 0
+  if (samples.length < 4) return null
+  const [r0, g0, b0] = samples[0]
+  let maxD = 0
+  let sr = 0, sg = 0, sb = 0
   for (const [r, g, b] of samples) {
-    const dr = r - mr, dg = g - mg, db = b - mb
-    sumDist += Math.sqrt(dr * dr + dg * dg + db * db)
+    sr += r; sg += g; sb += b
+    const dr = r - r0, dg = g - g0, db = b - b0
+    const d = Math.sqrt(dr * dr + dg * dg + db * db)
+    if (d > maxD) maxD = d
   }
-  const avgDist = sumDist / samples.length
-  // 放宽到 75：允许一定的渐变/光照变化。太宽会误伤主体色。
-  if (avgDist > 75) return null
-
-  return [mr, mg, mb]
-}
-
-// 从图四条边缘所有像素出发 BFS 扩展，把跟"局部边缘色"接近的连通区域全部标为背景。
-// 不依赖单一"背景色"—— 每个种子像素跟自己邻居比即可。
-// 这样能处理"背景是渐变/光照不均"的情况。
-//
-// 入参：rgba (Uint8Array), w, h, cfg
-// 出参：bgMask (Uint8Array，1=背景，0=前景/未确定)
-function floodFillEdgeBackground(rgba, w, h, cfg) {
-  const alphaThreshold = cfg.alphaThreshold || 96
-  const threshold = cfg.bgThreshold || 48
-  // 扩展阈值放宽一点，允许抗锯齿/渐变
-  const expandThreshold = threshold * 1.15
-
-  // 试探性 detectBackground：如果能找到统一的背景基色，用它做整体一致性检查
-  // （防止 flood-fill 从一个色扩到另一个色，最后连主体都抠了）
-  const baseBg = detectBackground(rgba, w, h)
-
-  const mask = new Uint8Array(w * h)
-  const queue = []
-
-  // 从边缘所有像素开始种子
-  const seedIfBg = (x, y) => {
-    const idx = y * w + x
-    if (mask[idx]) return
-    const off = idx * 4
-    if (rgba[off + 3] < alphaThreshold) {
-      mask[idx] = 1
-      queue.push(idx)
-      return
-    }
-    // 如果有 baseBg，只把跟 baseBg 接近的边缘像素当种子
-    // 没有 baseBg 就所有边缘像素都当种子
-    if (baseBg) {
-      const d = perceptualDist(rgba[off], rgba[off + 1], rgba[off + 2], baseBg[0], baseBg[1], baseBg[2])
-      if (d > threshold * 1.5) return   // 边缘就是主体色（可能画面被主体撑满），不当种子
-    }
-    mask[idx] = 1
-    queue.push(idx)
-  }
-  for (let x = 0; x < w; x++) {
-    seedIfBg(x, 0)
-    seedIfBg(x, h - 1)
-  }
-  for (let y = 0; y < h; y++) {
-    seedIfBg(0, y)
-    seedIfBg(w - 1, y)
-  }
-  if (queue.length === 0) return null   // 没种子，放弃抠
-
-  // BFS 扩展 —— 从种子出发向内扩相似色像素
-  let head = 0
-  while (head < queue.length) {
-    const idx = queue[head++]
-    const y = (idx / w) | 0
-    const x = idx - y * w
-    const off = idx * 4
-    const r0 = rgba[off], g0 = rgba[off + 1], b0 = rgba[off + 2]
-    const neighbors = [
-      [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1],
-    ]
-    for (const [nx, ny] of neighbors) {
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
-      const nIdx = ny * w + nx
-      if (mask[nIdx]) continue
-      const nOff = nIdx * 4
-      if (rgba[nOff + 3] < alphaThreshold) {
-        mask[nIdx] = 1
-        queue.push(nIdx)
-        continue
-      }
-      // 局部相似：跟当前像素颜色接近
-      const dSelf = perceptualDist(rgba[nOff], rgba[nOff + 1], rgba[nOff + 2], r0, g0, b0)
-      if (dSelf > expandThreshold) continue
-      // 如果有 baseBg，还要跟 baseBg 有一定关联（防止从背景色渗透到主体色）
-      if (baseBg) {
-        const dBase = perceptualDist(rgba[nOff], rgba[nOff + 1], rgba[nOff + 2], baseBg[0], baseBg[1], baseBg[2])
-        if (dBase > threshold * 2) continue
-      }
-      mask[nIdx] = 1
-      queue.push(nIdx)
-    }
-  }
-  return mask
+  if (maxD > 55) return null
+  return [
+    Math.round(sr / samples.length),
+    Math.round(sg / samples.length),
+    Math.round(sb / samples.length),
+  ]
 }
 
 // 每通道 1%~99% 分位数拉伸到 0..255，再轻微推一点饱和度。
@@ -376,21 +283,19 @@ function prepareForeground(rgba, workW, workH, cfg) {
   let curRgba = rgba
   if (cfg.enhance) enhanceInPlace(curRgba, workW, workH)
 
-  // 抠背景升级：从图边缘 BFS 扩展相似色 → 得到 background mask
-  // 中央独立色块（即使碰巧色相近）不会被扩到，保留为前景
-  const bgMask = cfg.removeBackground
-    ? floodFillEdgeBackground(curRgba, workW, workH, cfg)
-    : null
-
+  const bg = cfg.removeBackground ? detectBackground(curRgba, workW, workH) : null
   let isFg = new Uint8Array(workW * workH)
   for (let y = 0; y < workH; y++) {
     for (let x = 0; x < workW; x++) {
-      const idx = y * workW + x
-      const off = idx * 4
+      const off = (y * workW + x) * 4
       const a = curRgba[off + 3]
       if (a < cfg.alphaThreshold) continue
-      if (bgMask && bgMask[idx]) continue
-      isFg[idx] = 1
+      const r = curRgba[off], g = curRgba[off + 1], b = curRgba[off + 2]
+      if (bg) {
+        const d = perceptualDist(r, g, b, bg[0], bg[1], bg[2])
+        if (d < cfg.bgThreshold) continue
+      }
+      isFg[y * workW + x] = 1
     }
   }
 
