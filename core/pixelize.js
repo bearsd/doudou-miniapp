@@ -40,12 +40,18 @@ function nearestPaletteIndex(r, g, b) {
   return bestIdx
 }
 
-// 从四角 + 四边中点采样，如果都很接近就当背景色
+// 从四角 + 四边中点采样，返回边缘颜色的中值。
+// 用于抠图的"信号"参考，不做严格方差检验（那会让渐变背景直接失败）。
 function detectBackground(rgba, w, h) {
   const pts = [
     [0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1],
     [Math.floor(w / 2), 0], [Math.floor(w / 2), h - 1],
     [0, Math.floor(h / 2)], [w - 1, Math.floor(h / 2)],
+    // 加两组"边缘 1/4 和 3/4"位置的点，采样更代表边缘平均色
+    [Math.floor(w / 4), 0], [Math.floor(w * 3 / 4), 0],
+    [Math.floor(w / 4), h - 1], [Math.floor(w * 3 / 4), h - 1],
+    [0, Math.floor(h / 4)], [0, Math.floor(h * 3 / 4)],
+    [w - 1, Math.floor(h / 4)], [w - 1, Math.floor(h * 3 / 4)],
   ]
   const samples = []
   for (const [x, y] of pts) {
@@ -54,21 +60,12 @@ function detectBackground(rgba, w, h) {
     samples.push([rgba[off], rgba[off + 1], rgba[off + 2]])
   }
   if (samples.length < 4) return null
-  const [r0, g0, b0] = samples[0]
-  let maxD = 0
-  let sr = 0, sg = 0, sb = 0
-  for (const [r, g, b] of samples) {
-    sr += r; sg += g; sb += b
-    const dr = r - r0, dg = g - g0, db = b - b0
-    const d = Math.sqrt(dr * dr + dg * dg + db * db)
-    if (d > maxD) maxD = d
-  }
-  if (maxD > 55) return null
-  return [
-    Math.round(sr / samples.length),
-    Math.round(sg / samples.length),
-    Math.round(sb / samples.length),
-  ]
+  // 取每个通道的中值 —— 比均值抗噪，能容忍渐变
+  const sortedR = samples.map(s => s[0]).sort((a, b) => a - b)
+  const sortedG = samples.map(s => s[1]).sort((a, b) => a - b)
+  const sortedB = samples.map(s => s[2]).sort((a, b) => a - b)
+  const mid = Math.floor(samples.length / 2)
+  return [sortedR[mid], sortedG[mid], sortedB[mid]]
 }
 
 // 每通道 1%~99% 分位数拉伸到 0..255，再轻微推一点饱和度。
@@ -283,19 +280,13 @@ function prepareForeground(rgba, workW, workH, cfg) {
   let curRgba = rgba
   if (cfg.enhance) enhanceInPlace(curRgba, workW, workH)
 
-  const bg = cfg.removeBackground ? detectBackground(curRgba, workW, workH) : null
-  let isFg = new Uint8Array(workW * workH)
-  for (let y = 0; y < workH; y++) {
-    for (let x = 0; x < workW; x++) {
-      const off = (y * workW + x) * 4
-      const a = curRgba[off + 3]
-      if (a < cfg.alphaThreshold) continue
-      const r = curRgba[off], g = curRgba[off + 1], b = curRgba[off + 2]
-      if (bg) {
-        const d = perceptualDist(r, g, b, bg[0], bg[1], bg[2])
-        if (d < cfg.bgThreshold) continue
-      }
-      isFg[y * workW + x] = 1
+  let isFg
+  if (cfg.removeBackground) {
+    isFg = computeForegroundMask(curRgba, workW, workH, cfg)
+  } else {
+    isFg = new Uint8Array(workW * workH)
+    for (let i = 0; i < isFg.length; i++) {
+      if (curRgba[i * 4 + 3] >= cfg.alphaThreshold) isFg[i] = 1
     }
   }
 
@@ -307,6 +298,116 @@ function prepareForeground(rgba, workW, workH, cfg) {
     }
   }
   return { curRgba, isFg }
+}
+
+// 加权投票：像素是不是背景？综合信号 1/2/3 打分，score >= threshold 判背景
+// 信号 1: 从图四条边缘 BFS flood-fill 扩展相似色 → 边缘连通分（0 或 1.2 权重）
+// 信号 2: 颜色距离"边缘主色簇"越近权重越高（0~1 连续）
+// 信号 3: 位置权重（距中心越远权重越高，0~1 连续）
+//
+// 阈值默认 1.5：任何一个信号强 + 另一个信号弱 = 大概率背景
+// 但主体在中央（信号 3=0）+ 主体色跟背景不像（信号 2=0）时，即使碰巧连通
+// （信号 1=1.2）也 <1.5，保留为前景
+function computeForegroundMask(rgba, w, h, cfg) {
+  const n = w * h
+  const isFg = new Uint8Array(n)
+  const alphaThreshold = cfg.alphaThreshold || 96
+  const bgThreshold = cfg.bgThreshold || 48
+  const voteThreshold = cfg.voteThreshold || 1.5
+
+  // 找边缘主色（16 采样点中值）
+  const edgeColor = detectBackground(rgba, w, h)
+
+  // 信号 1: 边缘连通 mask
+  const edgeConn = new Uint8Array(n)
+  if (edgeColor) {
+    const queue = []
+    const seedIfNear = (x, y) => {
+      const idx = y * w + x
+      if (edgeConn[idx]) return
+      const off = idx * 4
+      if (rgba[off + 3] < alphaThreshold) {
+        edgeConn[idx] = 1
+        queue.push(idx)
+        return
+      }
+      // 边缘像素只要不是主体色显著（跟中心色差大），就当种子
+      const d = perceptualDist(rgba[off], rgba[off + 1], rgba[off + 2], edgeColor[0], edgeColor[1], edgeColor[2])
+      if (d < bgThreshold * 1.8) {
+        edgeConn[idx] = 1
+        queue.push(idx)
+      }
+    }
+    for (let x = 0; x < w; x++) { seedIfNear(x, 0); seedIfNear(x, h - 1) }
+    for (let y = 0; y < h; y++) { seedIfNear(0, y); seedIfNear(w - 1, y) }
+
+    let head = 0
+    const expandThreshold = bgThreshold * 1.4
+    while (head < queue.length) {
+      const idx = queue[head++]
+      const y = (idx / w) | 0
+      const x = idx - y * w
+      const off = idx * 4
+      const r0 = rgba[off], g0 = rgba[off + 1], b0 = rgba[off + 2]
+      const nbrs = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]
+      for (const [nx, ny] of nbrs) {
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
+        const nIdx = ny * w + nx
+        if (edgeConn[nIdx]) continue
+        const nOff = nIdx * 4
+        if (rgba[nOff + 3] < alphaThreshold) {
+          edgeConn[nIdx] = 1
+          queue.push(nIdx)
+          continue
+        }
+        const dSelf = perceptualDist(rgba[nOff], rgba[nOff + 1], rgba[nOff + 2], r0, g0, b0)
+        if (dSelf > expandThreshold) continue
+        // 全局约束：跟 edgeColor 差距不能太大，避免跨主体扩
+        const dGlobal = perceptualDist(rgba[nOff], rgba[nOff + 1], rgba[nOff + 2], edgeColor[0], edgeColor[1], edgeColor[2])
+        if (dGlobal > bgThreshold * 2.5) continue
+        edgeConn[nIdx] = 1
+        queue.push(nIdx)
+      }
+    }
+  }
+
+  // 主循环：三信号加权投票
+  const cx = w / 2, cy = h / 2
+  const maxDist = Math.sqrt(cx * cx + cy * cy)
+  // 每个信号权重：连通 1.2、颜色 up to 1、位置 up to 1
+  // 总分 >=voteThreshold(1.5) 判背景
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x
+      const off = idx * 4
+      const a = rgba[off + 3]
+      if (a < alphaThreshold) continue
+
+      let score = 0
+
+      // 信号 1: 边缘连通（离散）
+      if (edgeConn[idx]) score += 1.2
+
+      // 信号 2: 颜色相似（连续，0..1 反比距离）
+      if (edgeColor) {
+        const d = perceptualDist(rgba[off], rgba[off + 1], rgba[off + 2], edgeColor[0], edgeColor[1], edgeColor[2])
+        const colorScore = Math.max(0, 1 - d / (bgThreshold * 2))
+        score += colorScore
+      }
+
+      // 信号 3: 位置权重（连续，0..1，越远离中心越大）
+      const dx = x - cx, dy = y - cy
+      const distNorm = Math.sqrt(dx * dx + dy * dy) / maxDist
+      // 距离归一化到 0..1，但只有 > 0.55 才开始加分（0.55 是"半径接近的距离"）
+      const positionScore = distNorm > 0.55 ? (distNorm - 0.55) / 0.45 : 0
+      score += positionScore
+
+      // 分数 < 阈值判前景
+      if (score < voteThreshold) isFg[idx] = 1
+    }
+  }
+  return isFg
 }
 
 function channelMedian(values) {
