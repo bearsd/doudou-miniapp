@@ -106,7 +106,9 @@ function createPegboardScene(THREE, options) {
   scene.background = new THREE.Color(0xfff3f0)
 
   const boardSpan = size + 1.2
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200)
+  // far 至少覆盖 maxR + 一些余量。maxR = size*2.8，加 board 自身跨度和 buffer
+  const farPlane = Math.max(200, size * 4 + 40)
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, farPlane)
   const orbit = {
     target: new THREE.Vector3(0, 0.2, 0),
     radius: Math.max(size * 1.35, 12),
@@ -235,7 +237,9 @@ function createPegboardScene(THREE, options) {
       orbit.phi = Math.max(0.12, Math.min(Math.PI * 0.48, partial.phi))
     }
     if (partial.radius != null) {
-      const minR = Math.max(size * 0.55, 6)
+      // minR 必须大于钉板半跨（size / 2）才不会让相机穿入板内部，
+      // 否则用户放大过度就会"看不到图"。加 40% 余量确保有留白视野。
+      const minR = Math.max(size * 0.75, size * 0.5 + 5)
       const maxR = Math.max(size * 2.8, 28)
       orbit.radius = Math.max(minR, Math.min(maxR, partial.radius))
     }
