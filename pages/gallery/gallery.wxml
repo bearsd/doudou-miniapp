@@ -50,6 +50,9 @@
       </view>
       <text class="preview-sub">{{preview.dateText}} 完成</text>
       <view class="preview-actions">
+        <view wx:if="{{preview.filled}}" class="pv-btn pv-btn-3d" bindtap="onOpen3D" hover-class="none">
+          <text>3D 观摩</text>
+        </view>
         <view class="pv-btn" bindtap="onShareImage" hover-class="none">
           <text>分享</text>
         </view>

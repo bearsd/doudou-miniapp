@@ -159,6 +159,10 @@
   background: var(--color-danger);
   color: #FFFFFF;
 }
+.pv-btn-3d {
+  background: #4A3A5E;
+  color: #FFF9F0;
+}
 .pv-close {
   margin-top: 8rpx;
   color: var(--color-ink-dim);

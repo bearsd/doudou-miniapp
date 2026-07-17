@@ -168,6 +168,25 @@
   box-shadow: 0 6rpx 16rpx rgba(255, 158, 195, 0.45);
 }
 
+/* 快拼跳过按钮 */
+.quick-skip {
+  position: fixed;
+  right: 32rpx;
+  top: 220rpx;
+  padding: 16rpx 28rpx;
+  background: rgba(74, 58, 94, 0.88);
+  color: #FFFFFF;
+  border-radius: 999rpx;
+  box-shadow: 0 6rpx 16rpx rgba(74, 58, 94, 0.35);
+  z-index: 15;
+}
+.quick-skip-text {
+  color: #FFFFFF;
+  font-size: 24rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
+
 /* 底部托盘 */
 .tray-wrap {
   margin-top: auto;

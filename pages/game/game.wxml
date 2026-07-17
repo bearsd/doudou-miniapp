@@ -77,6 +77,16 @@
     <text class="iron-text">熨烫中…</text>
   </view>
 
+  <!-- 快拼中的跳过按钮，浮在棋盘右上 -->
+  <view
+    wx:if="{{quickFilling}}"
+    class="quick-skip"
+    bindtap="onQuickFillSkip"
+    hover-class="none"
+  >
+    <text class="quick-skip-text">跳过 ›</text>
+  </view>
+
   <view class="tray-wrap">
     <view class="tray-box">
       <view wx:if="{{activeKey}}" class="guide-hand">☝</view>

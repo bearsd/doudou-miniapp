@@ -1,4 +1,5 @@
 const storage = require('../../utils/storage.js')
+const app = getApp()
 
 function formatDuration(ms) {
   if (!ms || ms <= 0) return ''
@@ -72,6 +73,27 @@ Page({
         }
       },
     })
+  },
+
+  onOpen3D() {
+    const p = this.data.preview
+    if (!p || !p.filled || !p.level) {
+      wx.showToast({ title: '早期作品无 3D 数据', icon: 'none' })
+      return
+    }
+    wx.vibrateShort({ type: 'light' })
+    // 重建 paletteByKey
+    const paletteByKey = {}
+    for (const c of p.level.colors) paletteByKey[c.key] = c.hex
+    app.globalData.viewer3dPayload = {
+      levelId: p.levelId,
+      levelName: p.levelName,
+      level: p.level,
+      filled: p.filled,
+      paletteByKey,
+      ironed: true,
+    }
+    wx.navigateTo({ url: '/package3d/pages/viewer3d/viewer3d' })
   },
 
   onDelete() {

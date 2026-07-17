@@ -948,56 +948,119 @@ Page({
   onQuickFill() {
     if (this.data.quickFilling) return
     if (this.data.ironing || this.data.showCompletion) return
-    // 收集所有尚未填的目标格
+    // 收集所有尚未填的目标格，按颜色分组
     const size = this.level.size
-    const remaining = []
+    const byColor = {}
+    let total = 0
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         const target = this.level.grid[r][c]
-        if (target && !this.filled[r][c]) remaining.push([r, c, target])
+        if (target && !this.filled[r][c]) {
+          if (!byColor[target]) byColor[target] = []
+          byColor[target].push([r, c])
+          total++
+        }
       }
     }
-    if (remaining.length === 0) return
-    // 一次性存历史（快拼视为一步）
+    if (total === 0) return
+    // 按颜色使用量倒序（多的先填，视觉上"背景刷"感）
+    const colorGroups = Object.keys(byColor)
+      .sort((a, b) => byColor[b].length - byColor[a].length)
+      .map((k) => ({ key: k, cells: byColor[k] }))
+
     this.pushHistory()
     wx.vibrateShort({ type: 'medium' })
     this.setData({ quickFilling: true })
+    this._quickAbort = false
 
-    // 逐颗填。间隔按总数动态：颗数少慢一点看得清，颗数多快一点别等太久
-    const total = remaining.length
-    const interval = total < 60 ? 30 : total < 200 ? 15 : 6
-    let i = 0
+    // 每批一种颜色。每批内以"波浪"顺序填：从左上到右下，每 8ms 填一颗
+    // 播完当前颜色再开始下一色，每色开始时短促震动
+    let gi = 0
+    let ci = 0
+    // 大关卡节奏加快
+    const perCell = total < 100 ? 15 : total < 400 ? 8 : 4
+
+    const flushProgress = () => {
+      const placed = Object.values(this.placedCounts).reduce((a, b) => a + b, 0)
+      this.setData({
+        placed,
+        colors: this.buildColorsData(),
+      })
+    }
+
+    const finishAll = () => {
+      // 一次性填完剩下所有
+      while (gi < colorGroups.length) {
+        const g = colorGroups[gi]
+        while (ci < g.cells.length) {
+          const [r, c] = g.cells[ci]
+          this.filled[r][c] = g.key
+          this.placedCounts[g.key] = (this.placedCounts[g.key] || 0) + 1
+          this.paintBeadCell(r, c, this.paletteByKey[g.key])
+          ci++
+        }
+        gi++
+        ci = 0
+      }
+      flushProgress()
+      this.stepCount++
+      audio.play('pop')
+      this.setData({ quickFilling: false })
+      this._quickAbort = false
+      if (placedAll(this.placedCounts, this.targetCounts)) {
+        this.onCompleted()
+      }
+    }
+
     const step = () => {
       if (this.destroyed) return
-      const now = Date.now()
-      // 一次可能填多颗（interval 太小时用批量以稳帧率）
-      const batchSize = interval < 10 ? Math.ceil(20 / interval) : 1
-      for (let b = 0; b < batchSize && i < remaining.length; b++, i++) {
-        const [r, c, key] = remaining[i]
-        this.filled[r][c] = key
-        this.placedCounts[key] = (this.placedCounts[key] || 0) + 1
-        this.paintBeadCell(r, c, this.paletteByKey[key])
+      if (this._quickAbort) {
+        // 用户点了跳过 → 一次性完成
+        finishAll()
+        return
       }
-      // 每几颗刷一次进度，避免 setData 抖屏
-      if (i % 20 === 0 || i >= remaining.length) {
-        const placed = Object.values(this.placedCounts).reduce((a, b) => a + b, 0)
-        this.setData({
-          placed,
-          colors: this.buildColorsData(),
-        })
-      }
-      if (i < remaining.length) {
-        setTimeout(step, interval)
-      } else {
+      if (gi >= colorGroups.length) {
+        // 全部填完
+        flushProgress()
         this.stepCount++
         audio.play('pop')
         this.setData({ quickFilling: false })
         if (placedAll(this.placedCounts, this.targetCounts)) {
           this.onCompleted()
         }
+        return
       }
+      const g = colorGroups[gi]
+      // 一次填 batch 颗；batch 大小根据总数动态
+      const batch = perCell < 6 ? 4 : perCell < 12 ? 2 : 1
+      const doneCells = []
+      for (let b = 0; b < batch && ci < g.cells.length; b++, ci++) {
+        const [r, c] = g.cells[ci]
+        this.filled[r][c] = g.key
+        this.placedCounts[g.key] = (this.placedCounts[g.key] || 0) + 1
+        this.paintBeadCell(r, c, this.paletteByKey[g.key])
+        doneCells.push([r, c])
+      }
+      // 触发弹起动画 + 音效
+      if (doneCells.length > 0) this.addBounceCells(doneCells)
+      // 换色时短促震动
+      if (ci >= g.cells.length) {
+        gi++
+        ci = 0
+        wx.vibrateShort({ type: 'light' })
+      }
+      // 每 25 颗刷进度，避免 setData 抖
+      if ((ci % 25 === 0) || ci === 0) flushProgress()
+      setTimeout(step, perCell)
     }
-    setTimeout(step, interval)
+    setTimeout(step, 50)
+  },
+
+  // 快拼中"跳过" —— 立即完成剩余所有格
+  onQuickFillSkip() {
+    if (!this.data.quickFilling) return
+    this._quickAbort = true
+    wx.vibrateShort({ type: 'light' })
   },
 
   onCycleMirror() {
@@ -1206,6 +1269,15 @@ Page({
               steps: this.completedSteps || 0,
               elapsedMs: this.completedElapsedMs || 0,
               createdAt: Date.now(),
+              // 存下 filled + level 数据，让"我的作品"页也能开 3D 观摩
+              filled: this.filled.map((row) => row.slice()),
+              level: {
+                id: this.level.id,
+                name: this.level.name,
+                size: this.level.size,
+                colors: this.level.colors,
+                grid: this.level.grid,
+              },
             }
             // 完成后自动存入"我的作品"（用户可以在完成弹窗里再看到 uri，
             // 也可以进"我的作品"页浏览所有历史）
