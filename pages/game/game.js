@@ -1207,8 +1207,10 @@ Page({
               elapsedMs: this.completedElapsedMs || 0,
               createdAt: Date.now(),
             }
-            // 先记住数据（不立刻存），弹窗里让玩家点"保存到我的作品"再存
-            this._pendingArtwork = artwork
+            // 完成后自动存入"我的作品"（用户可以在完成弹窗里再看到 uri，
+            // 也可以进"我的作品"页浏览所有历史）
+            storage.saveArtwork(artwork)
+            this._pendingArtwork = artwork  // 保留引用便于分享封面
             resolve(savedPath)
           },
           fail: reject,

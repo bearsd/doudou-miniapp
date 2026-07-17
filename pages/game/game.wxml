@@ -126,14 +126,10 @@
         </view>
       </view>
 
-      <!-- 保存/存相册两组次要按钮 -->
+      <!-- 完成后自动存入我的作品，玩家可选存到手机相册 -->
       <view class="modal-save-row">
-        <view
-          class="modal-save-btn {{artworkSaved ? 'modal-save-btn-done' : ''}}"
-          bindtap="onSaveToGallery"
-          hover-class="none"
-        >
-          <text>{{artworkSaved ? '✓ 已保存到我的作品' : '保存到我的作品'}}</text>
+        <view class="modal-saved-hint">
+          <text>✓ 已自动保存到我的作品</text>
         </view>
         <view class="modal-save-btn" bindtap="onSaveToAlbum" hover-class="none">
           <text>存到手机相册</text>

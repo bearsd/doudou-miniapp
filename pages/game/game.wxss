@@ -403,6 +403,16 @@
   background: var(--color-mint);
   color: #1E5B3D;
 }
+.modal-saved-hint {
+  padding: 16rpx 0;
+  text-align: center;
+  border-radius: 999rpx;
+  background: var(--color-mint);
+  color: #1E5B3D;
+  font-size: 24rpx;
+  font-weight: 700;
+  letter-spacing: 3rpx;
+}
 .modal-btns {
   margin-top: 40rpx;
   display: flex;
