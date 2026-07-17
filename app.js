@@ -1,5 +1,6 @@
 // app.js —— 小程序全局入口
 const audio = require('./utils/audio.js')
+const config = require('./utils/config.js')
 
 App({
   globalData: {
@@ -11,6 +12,7 @@ App({
     customLevels: [],
     // 屏幕尺寸缓存
     screen: null,
+    cloudReady: false,
   },
 
   onLaunch() {
@@ -31,6 +33,20 @@ App({
       this.globalData.customLevels = wx.getStorageSync('customLevels') || []
     } catch (e) {
       console.warn('[app] restore storage failed', e)
+    }
+
+    // 云开发（万相 AI）
+    if (config.cloudEnvId && wx.cloud) {
+      try {
+        wx.cloud.init({
+          env: config.cloudEnvId,
+          traceUser: true,
+        })
+        this.globalData.cloudReady = true
+      } catch (e) {
+        console.warn('[app] cloud init failed', e)
+        this.globalData.cloudReady = false
+      }
     }
 
     // 预初始化音效池

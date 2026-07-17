@@ -1,54 +1,26 @@
 <view class="root">
-  <!-- 主题切换（横向滚动） -->
-  <scroll-view class="cat-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
-    <view class="cat-row">
-      <view
-        wx:for="{{categories}}"
-        wx:key="key"
-        class="cat-pill {{activeCat === item.key ? 'cat-pill-active' : ''}}"
-        data-key="{{item.key}}"
-        bindtap="onSelectCategory"
-        hover-class="none"
-      >
-        <text class="cat-icon">{{item.icon}}</text>
-        <text class="cat-label">{{item.label}}</text>
-      </view>
-    </view>
-  </scroll-view>
-
-  <!-- 照片入口（只在 fill 模式显示） -->
-  <view
-    wx:if="{{showPhotoCta}}"
-    class="photo-cta pressable"
-    bindtap="onOpenPhoto"
-    hover-class="none"
-  >
+  <view class="photo-cta pressable" bindtap="onOpenPhoto" hover-class="none">
     <text class="photo-cta-icon">◐</text>
     <view class="photo-cta-body">
-      <text class="photo-cta-title">照片转拼豆</text>
-      <text class="photo-cta-sub">拍一张 / 选一张，一键变像素图纸</text>
+      <text class="photo-cta-title">创建图纸</text>
+      <text class="photo-cta-sub">上传照片，一键生成拼豆图纸</text>
     </view>
     <text class="photo-cta-arrow">›</text>
   </view>
 
-  <!-- 关卡网格 -->
   <view class="grid">
     <view
-      wx:for="{{grouped[activeCat]}}"
+      wx:for="{{list}}"
       wx:for-item="lv"
       wx:key="id"
       class="card pressable"
       data-id="{{lv.id}}"
-      data-custom="{{lv.isCustom}}"
       bindtap="onOpenLevel"
       bindlongpress="onLongPressLevel"
       hover-class="none"
     >
       <view class="thumb-wrap">
         <canvas type="2d" id="thumb-{{lv.id}}" class="thumb-canvas"></canvas>
-        <view wx:if="{{lv.isCustom}}" class="custom-badge">
-          <text class="custom-badge-text">自定义</text>
-        </view>
         <view wx:if="{{lv.done}}" class="done-badge">
           <text class="done-badge-text">✓</text>
         </view>
@@ -57,8 +29,9 @@
       <text class="card-meta">{{lv.size}}×{{lv.size}} · {{lv.total}} 颗</text>
     </view>
 
-    <view wx:if="{{!grouped[activeCat] || grouped[activeCat].length === 0}}" class="empty">
-      这里还空着{{activeCat === 'custom' ? '，去"照片转拼豆"生成一张吧' : ''}}
+    <view wx:if="{{empty}}" class="empty">
+      <text>还没有素材</text>
+      <text class="empty-sub">去「创建图纸」生成第一张吧</text>
     </view>
   </view>
 </view>

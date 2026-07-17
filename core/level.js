@@ -8,51 +8,60 @@ function parseGrid(raw, charMap) {
   return raw.map((row) => [...row].map((ch) => charMap[ch] || null))
 }
 
-const COLORS = {
-  // 粉色系
-  pink:      { key: 'pink',      hex: '#FFB4CE', name: '樱花粉', code: 'P12', finish: 'matte' },
-  cheekPink: { key: 'cheekPink', hex: '#FF89B0', name: '腮红',   code: 'P14', finish: 'matte' },
-  hotPink:   { key: 'hotPink',   hex: '#FF5D96', name: '热粉',   code: 'P15', finish: 'glossy' },
-  salmon:    { key: 'salmon',    hex: '#FF9E85', name: '珊瑚粉', code: 'P13', finish: 'matte' },
+const {
+  MARD_COLORS,
+  MARD_221,
+  MARD_291,
+  SERIES_LABEL,
+  getMardPalette,
+  groupBySeries,
+} = require('./mardPalette.js')
 
-  // 红色系
-  red:       { key: 'red',       hex: '#F26B7E', name: '莓果红', code: 'P07', finish: 'glossy' },
-  darkRed:   { key: 'darkRed',   hex: '#C63F5A', name: '暗玫红', code: 'P08', finish: 'matte' },
+// 默认匹配/换色用 MARD 221 标准色卡
+const PALETTE = MARD_221
 
-  // 橙黄
-  orange:    { key: 'orange',    hex: '#FFA870', name: '蜜桃橙', code: 'P26', finish: 'glossy' },
-  yellow:    { key: 'yellow',    hex: '#FFD86E', name: '奶油黄', code: 'P22', finish: 'glossy' },
-  cream:     { key: 'cream',     hex: '#FFE9C4', name: '奶油',   code: 'P05', finish: 'matte' },
-  beige:     { key: 'beige',     hex: '#F4DDBF', name: '米色',   code: 'P03', finish: 'matte' },
-  tan:       { key: 'tan',       hex: '#D4A574', name: '驼色',   code: 'P04', finish: 'matte' },
-
-  // 绿色
-  green:     { key: 'green',     hex: '#87D19F', name: '薄荷绿', code: 'P33', finish: 'matte' },
-  darkGreen: { key: 'darkGreen', hex: '#4A9E6A', name: '深绿',   code: 'P34', finish: 'matte' },
-  mint:      { key: 'mint',      hex: '#B8ECD8', name: '淡薄荷', code: 'P35', finish: 'matte' },
-
-  // 蓝色
-  blue:      { key: 'blue',      hex: '#7EC4E8', name: '天蓝',   code: 'P41', finish: 'glossy' },
-  sky:       { key: 'sky',       hex: '#C8E6F5', name: '晴空',   code: 'P42', finish: 'glossy' },
-  darkBlue:  { key: 'darkBlue',  hex: '#4A82C4', name: '深蓝',   code: 'P44', finish: 'matte' },
-  teal:      { key: 'teal',      hex: '#6BCFD4', name: '青绿',   code: 'P43', finish: 'glossy' },
-
-  // 紫色
-  purple:    { key: 'purple',    hex: '#B598E0', name: '薰衣草', code: 'P61', finish: 'matte' },
-  lavender:  { key: 'lavender',  hex: '#D8C4F0', name: '淡紫',   code: 'P62', finish: 'matte' },
-  darkPurple:{ key: 'darkPurple',hex: '#8B6BB8', name: '紫罗兰', code: 'P63', finish: 'matte' },
-
-  // 中性
-  white:     { key: 'white',     hex: '#FFFEF8', name: '奶白',   code: 'P01', finish: 'matte' },
-  black:     { key: 'black',     hex: '#3D2E4A', name: '墨紫',   code: 'P99', finish: 'matte' },
-  brown:     { key: 'brown',     hex: '#8B5E3C', name: '木棕',   code: 'P54', finish: 'matte' },
-  darkBrown: { key: 'darkBrown', hex: '#5C3E28', name: '深棕',   code: 'P55', finish: 'matte' },
-  lightGray: { key: 'lightGray', hex: '#E5E1EA', name: '浅灰',   code: 'P71', finish: 'matte' },
-  midGray:   { key: 'midGray',   hex: '#A0A0B0', name: '中灰',   code: 'P72', finish: 'matte' },
-  darkGray:  { key: 'darkGray',  hex: '#5C5570', name: '深灰',   code: 'P73', finish: 'matte' },
+// 旧关卡语义色 → 最近 MARD 色号（保留 key，图纸显示 code）
+function alias(key, mardCode, name) {
+  const base = MARD_COLORS[mardCode]
+  return {
+    key,
+    hex: base.hex,
+    name: name || mardCode,
+    code: mardCode,
+    series: base.series,
+  }
 }
 
-const PALETTE = Object.values(COLORS)
+const COLORS = {
+  pink: alias('pink', 'E19', '浅粉'),
+  cheekPink: alias('cheekPink', 'E12', '腮红'),
+  hotPink: alias('hotPink', 'E5', '热粉'),
+  salmon: alias('salmon', 'A12', '珊瑚'),
+  red: alias('red', 'F9', '莓红'),
+  darkRed: alias('darkRed', 'F19', '暗红'),
+  orange: alias('orange', 'A9', '蜜桃橙'),
+  yellow: alias('yellow', 'A20', '奶油黄'),
+  cream: alias('cream', 'G1', '奶油'),
+  beige: alias('beige', 'G16', '米色'),
+  tan: alias('tan', 'G9', '驼色'),
+  green: alias('green', 'B28', '薄荷绿'),
+  darkGreen: alias('darkGreen', 'B7', '深绿'),
+  mint: alias('mint', 'B20', '淡薄荷'),
+  blue: alias('blue', 'C24', '天蓝'),
+  sky: alias('sky', 'C13', '晴空'),
+  darkBlue: alias('darkBlue', 'C7', '深蓝'),
+  teal: alias('teal', 'C11', '青绿'),
+  purple: alias('purple', 'D6', '薰衣草'),
+  lavender: alias('lavender', 'D9', '淡紫'),
+  darkPurple: alias('darkPurple', 'D7', '紫罗兰'),
+  white: alias('white', 'H18', '奶白'),
+  black: alias('black', 'H6', '墨黑'),
+  brown: alias('brown', 'G7', '木棕'),
+  darkBrown: alias('darkBrown', 'G8', '深棕'),
+  lightGray: alias('lightGray', 'H10', '浅灰'),
+  midGray: alias('midGray', 'H3', '中灰'),
+  darkGray: alias('darkGray', 'H5', '深灰'),
+}
 
 // ==================================================================
 // 16×16 手绘关卡 —— 只保留几何/抽象类
@@ -652,6 +661,12 @@ const CATEGORIES = [
 module.exports = {
   COLORS,
   PALETTE,
+  MARD_COLORS,
+  MARD_221,
+  MARD_291,
+  SERIES_LABEL,
+  getMardPalette,
+  groupBySeries,
   LEVELS,
   CATEGORIES,
   getLevelById,

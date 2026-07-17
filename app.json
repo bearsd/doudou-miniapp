@@ -1,16 +1,31 @@
 {
   "pages": [
     "pages/home/home",
-    "pages/levels/levels",
-    "pages/game/game",
     "pages/photo/photo",
-    "pages/gallery/gallery",
-    "pages/repair/repair"
+    "pages/levels/levels",
+    "pages/pattern/pattern",
+    "pages/game/game",
+    "pages/gallery/gallery"
   ],
+  "subpackages": [
+    {
+      "root": "package3d",
+      "name": "viewer3d",
+      "pages": [
+        "pages/viewer3d/viewer3d"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/game/game": {
+      "network": "all",
+      "packages": ["viewer3d"]
+    }
+  },
   "window": {
     "backgroundTextStyle": "dark",
     "navigationBarBackgroundColor": "#FFF3F0",
-    "navigationBarTitleText": "拼豆大师 Pro",
+    "navigationBarTitleText": "拼豆大师",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#FFF3F0"
   },

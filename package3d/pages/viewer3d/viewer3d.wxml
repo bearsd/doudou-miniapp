@@ -1,0 +1,36 @@
+<view class="root">
+  <canvas
+    type="webgl"
+    id="webgl"
+    class="canvas"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchEnd"
+  ></canvas>
+
+  <view class="hud">
+    <text class="title">{{levelName}}</text>
+    <text class="hint">单指旋转 · 双指缩放</text>
+  </view>
+
+  <view class="toolbar">
+    <view
+      class="btn {{ironed ? 'btn-active' : ''}}"
+      bindtap="onToggleIron"
+      hover-class="none"
+    >
+      <text>{{ironed ? '熨烫后' : '熨烫前'}}</text>
+    </view>
+    <view class="btn" bindtap="onResetView" hover-class="none">
+      <text>复位视角</text>
+    </view>
+    <view class="btn btn-primary" bindtap="onBack" hover-class="none">
+      <text>返回</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">
+    <text>正在搭建钉板…</text>
+  </view>
+</view>

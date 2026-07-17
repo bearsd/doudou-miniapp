@@ -1,0 +1,7 @@
+{
+  "name": "wanxiangStyle",
+  "version": "1.0.0",
+  "description": "通义万相图生图（风格化）",
+  "main": "index.js",
+  "dependencies": {}
+}

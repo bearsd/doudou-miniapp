@@ -13,7 +13,7 @@ const {
   LEVELS, getLevelById, countCellsByColor,
   emptyFilled, mirrorTargets, floodFillCells,
 } = require('../../core/index.js')
-const { drawBead, shade, hexWithAlpha } = require('../../utils/bead.js')
+const { drawBead, beadLayout, shade, hexWithAlpha } = require('../../utils/bead.js')
 const { drawBoardStatic, BOARD_BG } = require('../../utils/boardDraw.js')
 const storage = require('../../utils/storage.js')
 const audio = require('../../utils/audio.js')
@@ -118,6 +118,8 @@ Page({
   _lastTouchBoard: null,
   // 标记页面已卸载，动画回调不再 setData
   destroyed: false,
+  // 熨烫后豆子是否已熔合
+  beadsMelted: false,
   // 棋盘视口在屏幕上的位置（用于触摸坐标换算）
   boardViewportRect: null,
 
@@ -452,7 +454,8 @@ Page({
     for (const b of this.bounceCells) {
       const p = (now - b.start) / b.duration
       const scale = p < 0.5 ? 1 + p * 0.3 : 1.15 - (p - 0.5) * 0.3
-      const beadSize = cell * 0.78 * scale
+      const layout = beadLayout(cell, false)
+      const beadSize = layout.beadSize * scale
       const off = (cell - beadSize) / 2
       const k = this.filled[b.r][b.c]
       if (!k) continue
@@ -496,12 +499,9 @@ Page({
     const cell = this.cellCssPx
     const x = c * cell
     const y = r * cell
-    // 先擦掉这一格（可能之前是空的，也可能是要覆盖）
     ctx.clearRect(x, y, cell, cell)
-    // 豆子略缩，露出一点边框
-    const beadSize = cell * 0.78
-    const off = (cell - beadSize) / 2
-    drawBead(ctx, x + off, y + off, beadSize, hex, false)
+    const { beadSize, off } = beadLayout(cell, !!this.beadsMelted)
+    drawBead(ctx, x + off, y + off, beadSize, hex, !!this.beadsMelted)
   },
 
   clearBeadCell(r, c) {
@@ -511,20 +511,22 @@ Page({
     ctx.clearRect(c * cell, r * cell, cell, cell)
   },
 
-  // 完全重画已填层（restart 用）
-  redrawBeadsLayer() {
+  // 完全重画已填层。meltThroughY：熨烫扫光时，该 Y 上方的豆子用熔合态
+  redrawBeadsLayer(meltThroughY) {
     const ctx = this.ctxBeads
     if (!ctx) return
     ctx.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
     const cell = this.cellCssPx
     const size = this.level.size
+    const allMelted = !!this.beadsMelted
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         const k = this.filled[r][c]
         if (!k) continue
-        const beadSize = cell * 0.78
-        const off = (cell - beadSize) / 2
-        drawBead(ctx, c * cell + off, r * cell + off, beadSize, this.paletteByKey[k], false)
+        const cy = r * cell + cell / 2
+        const melted = allMelted || (meltThroughY != null && cy <= meltThroughY)
+        const { beadSize, off } = beadLayout(cell, melted)
+        drawBead(ctx, c * cell + off, r * cell + off, beadSize, this.paletteByKey[k], melted)
       }
     }
   },
@@ -848,7 +850,7 @@ Page({
         delay: i * 22,
         start: now,
         duration: 380,
-        beadPx: cell * 0.78,
+        beadPx: beadLayout(cell, false).beadSize,
         done: false,
       })
     }
@@ -1001,7 +1003,7 @@ Page({
     })
   },
 
-  // 熨烫扫光：在 anim 层画一条自上而下扫过的暖黄色光带
+  // 熨烫扫光：暖黄光带 + 光带经过处豆子熔合
   paintCompletionSparkles(ctx, progress) {
     const cell = this.cellCssPx
     const size = this.level.size
@@ -1038,13 +1040,13 @@ Page({
     const bandHeight = boardPx * 0.18
     const start = Date.now()
     const cssPx = boardPx
+    let lastMeltRow = -1
 
     const loop = () => {
       if (this.destroyed) return
       const t = Date.now() - start
       const p = Math.min(1, t / durationMs)
       ctx.clearRect(0, 0, cssPx, cssPx)
-      // 光带位置：从棋盘上方 (- bandHeight) 到底部 (cssPx)
       const centerY = -bandHeight / 2 + p * (cssPx + bandHeight)
       const topY = centerY - bandHeight / 2
       const botY = centerY + bandHeight / 2
@@ -1056,14 +1058,23 @@ Page({
       grad.addColorStop(1.0, 'rgba(255,220,120,0)')
       ctx.fillStyle = grad
       ctx.fillRect(0, topY, cssPx, bandHeight)
-      // 底部一条暖橘色发光线，加强"高温"感
       ctx.fillStyle = 'rgba(255,180,80,0.85)'
       ctx.fillRect(0, centerY - 1, cssPx, 2)
       this.paintCompletionSparkles(ctx, p)
 
+      // 光带扫过的行切到熔合态（按行节流，避免每帧全量重画）
+      const meltY = centerY
+      const meltRow = Math.min(this.level.size - 1, Math.floor(meltY / this.cellCssPx))
+      if (meltRow > lastMeltRow) {
+        lastMeltRow = meltRow
+        this.redrawBeadsLayer(meltY)
+      }
+
       if (p < 1) {
         cvs.requestAnimationFrame(loop)
       } else {
+        this.beadsMelted = true
+        this.redrawBeadsLayer()
         ctx.clearRect(0, 0, cssPx, cssPx)
         onDone && onDone()
       }
@@ -1095,15 +1106,14 @@ Page({
           this.paletteByKey,
           this.codeByKey
         )
-        // 画所有已填豆子
+        // 画所有已填豆子（熨烫熔合态）
         const cell = this.cellCssPx
         const size = this.level.size
         for (let r = 0; r < size; r++) {
           for (let c = 0; c < size; c++) {
             const k = this.filled[r][c]
             if (!k) continue
-            const beadSize = cell * 0.78
-            const off = (cell - beadSize) / 2
+            const { beadSize, off } = beadLayout(cell, true)
             drawBead(ctx, c * cell + off, r * cell + off, beadSize, this.paletteByKey[k], true)
           }
         }
@@ -1151,6 +1161,7 @@ Page({
     this.bounceCells = []
     this.flashCells = []
     this.animList.length = 0
+    this.beadsMelted = false
     if (this.ctxAnim) this.ctxAnim.clearRect(0, 0, this.boardCssPx, this.boardCssPx)
     this.redrawBeadsLayer()
     this.stepCount = 0
@@ -1178,6 +1189,19 @@ Page({
 
   onExit() {
     wx.navigateBack()
+  },
+
+  onOpen3D() {
+    wx.vibrateShort({ type: 'light' })
+    app.globalData.viewer3dPayload = {
+      levelId: this.data.levelId,
+      levelName: this.data.levelName,
+      level: this.level,
+      filled: this.filled.map((row) => row.slice()),
+      paletteByKey: Object.assign({}, this.paletteByKey),
+      ironed: true,
+    }
+    wx.navigateTo({ url: '/package3d/pages/viewer3d/viewer3d' })
   },
 
   // 完成弹窗里"保存到我的作品"

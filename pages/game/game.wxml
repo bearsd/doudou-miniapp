@@ -102,7 +102,7 @@
       <text class="modal-sub">共 {{total}} 颗豆子</text>
       <text wx:if="{{statsText}}" class="modal-stats">{{statsText}}</text>
 
-      <!-- 作品预览图 -->
+      // 作品预览图
       <image
         wx:if="{{previewUri}}"
         class="modal-preview"
@@ -110,6 +110,12 @@
         mode="aspectFit"
         show-menu-by-longpress
       ></image>
+
+      <view class="modal-save-row">
+        <view class="modal-save-btn modal-save-btn-3d" bindtap="onOpen3D" hover-class="none">
+          <text>3D 钉板观摩</text>
+        </view>
+      </view>
 
       <!-- 保存/存相册两组次要按钮 -->
       <view class="modal-save-row">

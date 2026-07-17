@@ -236,4 +236,12 @@
   color: var(--color-ink-dim);
   font-size: 26rpx;
   letter-spacing: 2rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+.empty-sub {
+  color: rgba(74, 58, 94, 0.45);
+  font-size: 22rpx;
+  letter-spacing: 1rpx;
 }

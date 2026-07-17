@@ -1,19 +1,17 @@
 const app = getApp()
-const { LEVELS } = require('../../core/index.js')
+const storage = require('../../utils/storage.js')
 
 Page({
   data: {
-    doneCount: 0,
-    totalCount: LEVELS.length,
+    materialCount: 0,
     artworkCount: 0,
   },
 
   onShow() {
-    // 每次回到首页刷新完成数（可能刚玩完一关）
-    const progress = app.globalData.progress || {}
     const artworks = app.globalData.artworks || []
+    const customs = storage.listCustomLevels()
     this.setData({
-      doneCount: Object.keys(progress).length,
+      materialCount: customs.length,
       artworkCount: artworks.length,
     })
   },
@@ -24,11 +22,7 @@ Page({
   },
   goLevels() {
     wx.vibrateShort({ type: 'light' })
-    wx.navigateTo({ url: '/pages/levels/levels?mode=fill' })
-  },
-  goRepair() {
-    wx.vibrateShort({ type: 'light' })
-    wx.navigateTo({ url: '/pages/levels/levels?mode=repair' })
+    wx.navigateTo({ url: '/pages/levels/levels' })
   },
   goGallery() {
     wx.vibrateShort({ type: 'light' })
@@ -37,13 +31,13 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '拼豆大师 · 手指烫豆成画',
+      title: '拼豆大师 · 一键生成拼豆图纸',
       path: '/pages/home/home',
     }
   },
   onShareTimeline() {
     return {
-      title: '拼豆大师 · 照片一键像素化',
+      title: '拼豆大师 · 照片转拼豆图纸',
       query: '',
     }
   },

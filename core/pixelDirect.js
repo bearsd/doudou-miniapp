@@ -33,15 +33,23 @@ function rgbDist(r1, g1, b1, r2, g2, b2) {
 // 已有调色板每一色对应的 RGB
 const PALETTE_RGB = PALETTE.map((c) => ({ color: c, rgb: hexToRgb(c.hex) }))
 
-// 找官方调色板里跟 (r,g,b) 最接近的一色，如果距离 < snapThreshold 就复用它的 key
-function findSnappedPaletteColor(r, g, b, snapThreshold) {
+function findNearestPaletteColor(r, g, b) {
   let best = null
   let bestDist = Infinity
   for (const { color, rgb } of PALETTE_RGB) {
     const d = rgbDist(r, g, b, rgb[0], rgb[1], rgb[2])
     if (d < bestDist) { bestDist = d; best = color }
   }
-  if (best && bestDist <= snapThreshold) return best
+  return best
+}
+
+// 找官方调色板里跟 (r,g,b) 最接近的一色，如果距离 < snapThreshold 就复用它的 key
+function findSnappedPaletteColor(r, g, b, snapThreshold) {
+  const best = findNearestPaletteColor(r, g, b)
+  if (!best) return null
+  const rgb = hexToRgb(best.hex)
+  const d = rgbDist(r, g, b, rgb[0], rgb[1], rgb[2])
+  if (d <= snapThreshold) return best
   return null
 }
 
@@ -63,6 +71,7 @@ function pixelDirect(rgba, w, h, opts) {
     sampleMode: 'modal',
     snapToPalette: true,
     snapThreshold: 24,
+    forcePalette: false, // true：始终吸附最近 MARD 色，不生成临时色号
   }, opts || {})
 
   const N = cfg.gridSize
@@ -131,7 +140,9 @@ function pixelDirect(rgba, w, h, opts) {
 
       // 是否吸附到现有调色板
       let colorEntry = null
-      if (cfg.snapToPalette) {
+      if (cfg.forcePalette) {
+        colorEntry = findNearestPaletteColor(r, g, b)
+      } else if (cfg.snapToPalette) {
         colorEntry = findSnappedPaletteColor(r, g, b, cfg.snapThreshold)
       }
 

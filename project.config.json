@@ -1,7 +1,26 @@
 {
   "description": "拼豆大师 Pro · 微信小程序版",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      { "type": "folder", "value": ".git" },
+      { "type": "folder", "value": ".cursor" },
+      { "type": "folder", "value": "node_modules" },
+      { "type": "folder", "value": "cloudfunctions" },
+      { "type": "file", "value": "package-lock.json" },
+      { "type": "file", "value": "package.json" },
+      { "type": "file", "value": ".DS_Store" },
+      { "type": "suffix", "value": ".md" },
+      { "type": "suffix", "value": ".log" },
+      { "type": "suffix", "value": ".jpg" },
+      { "type": "suffix", "value": ".jpeg" },
+      { "type": "suffix", "value": ".png" },
+      { "type": "file", "value": "images/2.jpg" },
+      { "type": "file", "value": "images/maomao.jpg" },
+      { "type": "file", "value": "images/完成.jpg" },
+      { "type": "file", "value": "images/放置到空槽.jpg" },
+      { "type": "file", "value": "images/标红.jpg" },
+      { "type": "file", "value": "images/点击豆子.jpg" }
+    ],
     "include": []
   },
   "setting": {
@@ -52,6 +71,7 @@
   "libVersion": "2.19.4",
   "appid": "wx7d5d1f7aa3acee69",
   "projectname": "doudou-miniapp",
+  "cloudfunctionRoot": "cloudfunctions/",
   "condition": {},
   "editorSetting": {
     "tabIndent": "insertSpaces",

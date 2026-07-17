@@ -202,16 +202,17 @@ function blockAggregate(cellIdx, w, h, factor, outW, outH, paletteCount) {
 }
 
 const DEFAULTS = {
-  size: 16,
-  maxColors: 8,
+  size: 48,
+  maxColors: 24,
   alphaThreshold: 96,
   removeBackground: true,
-  bgThreshold: 55,
+  bgThreshold: 48,
   enhance: true,
-  centerSubject: true,   // crop 前景 → 缩放到 subjectRatio 塞居中
-  subjectRatio: 0.76,    // 主体占最终画布的比例，四周留白
-  mergeSimilar: true,    // K-means 后合并接近的调色板色（避免"24 种米色"）
-  mergeThreshold: 40,    // perceptualDist 阈值。< 40 视为几乎同色（redmean 距离）
+  centerSubject: true,
+  subjectRatio: 0.86,
+  mergeSimilar: true,
+  mergeThreshold: 28,
+  method: 'cell', // 'cell' 格内中值 | 'kmeans' 旧算法
 }
 
 // 找前景像素的 bounding box。isFg = Uint8Array 长度 w*h。
@@ -267,18 +268,22 @@ function centerSubject(rgba, isFg, w, h, targetSize, subjectRatio) {
   return { rgba: outRgba, isFg: outFg }
 }
 
-// 主入口。入参：已经缩放到 workSize × workSize（一般是 size*2）的 RGBA 数组。
-// 返回：{ level, usedColors }
+// 主入口。入参：已缩放到 workSize×workSize 的 RGBA。
+// 默认 cell 中值取色；opts.method='kmeans' 可回退旧算法。
+// 高质量路径：每格取前景中值色 → 最近 MARD → 超出 maxColors 再合并近色
 function pixelizeRGBA(rgba, workW, workH, opts) {
   const cfg = Object.assign({}, DEFAULTS, opts || {})
-  const size = cfg.size
+  if (cfg.method === 'kmeans') {
+    return pixelizeKmeans(rgba, workW, workH, cfg)
+  }
+  return pixelizeCellMedian(rgba, workW, workH, cfg)
+}
 
-  if (cfg.enhance) enhanceInPlace(rgba, workW, workH)
-
-  const bg = cfg.removeBackground ? detectBackground(rgba, workW, workH) : null
-
-  // ==== 第一遍：分割前景 ====
+function prepareForeground(rgba, workW, workH, cfg) {
   let curRgba = rgba
+  if (cfg.enhance) enhanceInPlace(curRgba, workW, workH)
+
+  const bg = cfg.removeBackground ? detectBackground(curRgba, workW, workH) : null
   let isFg = new Uint8Array(workW * workH)
   for (let y = 0; y < workH; y++) {
     for (let x = 0; x < workW; x++) {
@@ -294,7 +299,6 @@ function pixelizeRGBA(rgba, workW, workH, opts) {
     }
   }
 
-  // ==== 主体居中 + 留白：把 bbox 缩放到 subjectRatio 塞回画布中央 ====
   if (cfg.centerSubject) {
     const centered = centerSubject(curRgba, isFg, workW, workH, workW, cfg.subjectRatio)
     if (centered) {
@@ -302,8 +306,151 @@ function pixelizeRGBA(rgba, workW, workH, opts) {
       isFg = centered.isFg
     }
   }
+  return { curRgba, isFg }
+}
 
-  // ==== 第二遍：从 isFg / curRgba 收集样本 ====
+function channelMedian(values) {
+  if (!values.length) return 0
+  values.sort((a, b) => a - b)
+  return values[values.length >> 1]
+}
+
+function limitPaletteColors(gridIdx, size, maxColors) {
+  const counts = {}
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = gridIdx[y][x]
+      if (idx < 0) continue
+      counts[idx] = (counts[idx] || 0) + 1
+    }
+  }
+  let used = Object.keys(counts).map((k) => parseInt(k, 10))
+  if (used.length <= maxColors) return { gridIdx, used }
+
+  const remap = {}
+  used.forEach((i) => { remap[i] = i })
+
+  while (used.length > maxColors) {
+    let bestI = -1
+    let bestJ = -1
+    let bestD = Infinity
+    for (let a = 0; a < used.length; a++) {
+      for (let b = a + 1; b < used.length; b++) {
+        const ia = used[a]
+        const ib = used[b]
+        const [ar, ag, ab] = PALETTE_RGB[ia].rgb
+        const [br, bg, bb] = PALETTE_RGB[ib].rgb
+        const d = perceptualDist(ar, ag, ab, br, bg, bb)
+        if (d < bestD) {
+          bestD = d
+          bestI = ia
+          bestJ = ib
+        }
+      }
+    }
+    if (bestI < 0) break
+    // 用量少的并入用量多的
+    const keep = counts[bestI] >= counts[bestJ] ? bestI : bestJ
+    const drop = keep === bestI ? bestJ : bestI
+    counts[keep] += counts[drop]
+    delete counts[drop]
+    for (const k of Object.keys(remap)) {
+      if (remap[k] === drop) remap[k] = keep
+    }
+    used = Object.keys(counts).map((k) => parseInt(k, 10))
+  }
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = gridIdx[y][x]
+      if (idx < 0) continue
+      gridIdx[y][x] = remap[idx]
+    }
+  }
+  return { gridIdx, used }
+}
+
+function pixelizeCellMedian(rgbaIn, workW, workH, cfg) {
+  const size = cfg.size
+  const { curRgba, isFg } = prepareForeground(rgbaIn, workW, workH, cfg)
+  const cellW = workW / size
+  const cellH = workH / size
+
+  const gridIdx = []
+  for (let by = 0; by < size; by++) {
+    const row = []
+    for (let bx = 0; bx < size; bx++) {
+      const rs = []
+      const gs = []
+      const bs = []
+      const x0 = Math.floor(bx * cellW)
+      const y0 = Math.floor(by * cellH)
+      const x1 = Math.floor((bx + 1) * cellW)
+      const y1 = Math.floor((by + 1) * cellH)
+      // 略收缩采样，减少格间抗锯齿混色
+      const insetX = Math.max(0, Math.floor((x1 - x0) * 0.12))
+      const insetY = Math.max(0, Math.floor((y1 - y0) * 0.12))
+      for (let y = y0 + insetY; y < y1 - insetY; y++) {
+        for (let x = x0 + insetX; x < x1 - insetX; x++) {
+          if (x < 0 || y < 0 || x >= workW || y >= workH) continue
+          if (!isFg[y * workW + x]) continue
+          const off = (y * workW + x) * 4
+          rs.push(curRgba[off])
+          gs.push(curRgba[off + 1])
+          bs.push(curRgba[off + 2])
+        }
+      }
+      if (!rs.length) {
+        row.push(-1)
+        continue
+      }
+      // 格内像素太少视为边缘噪声
+      const area = Math.max(1, (x1 - x0 - insetX * 2) * (y1 - y0 - insetY * 2))
+      if (rs.length < area * 0.22) {
+        row.push(-1)
+        continue
+      }
+      const mr = channelMedian(rs)
+      const mg = channelMedian(gs)
+      const mb = channelMedian(bs)
+      row.push(nearestPaletteIndex(mr, mg, mb))
+    }
+    gridIdx.push(row)
+  }
+
+  const limited = limitPaletteColors(gridIdx, size, Math.max(1, cfg.maxColors))
+  const usedSet = {}
+  const usedOrdered = []
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = limited.gridIdx[y][x]
+      if (idx < 0) continue
+      if (!usedSet[idx]) {
+        usedSet[idx] = true
+        usedOrdered.push(idx)
+      }
+    }
+  }
+
+  const grid = limited.gridIdx.map((row) => row.map((idx) => (idx < 0 ? null : PALETTE_RGB[idx].color.key)))
+  const usedColors = usedOrdered.map((i) => PALETTE_RGB[i].color)
+
+  return {
+    level: {
+      id: 'photo-' + (cfg.stableId || ''),
+      name: '我的照片',
+      size,
+      colors: usedColors.length ? usedColors : [PALETTE_RGB[0].color],
+      grid,
+    },
+    usedColors: usedColors.length ? usedColors : [PALETTE_RGB[0].color],
+  }
+}
+
+function pixelizeKmeans(rgba, workW, workH, cfg) {
+  const size = cfg.size
+  const { curRgba, isFg } = prepareForeground(rgba, workW, workH, cfg)
+
   const samples = []
   for (let y = 0; y < workH; y++) {
     for (let x = 0; x < workW; x++) {
@@ -331,10 +478,8 @@ function pixelizeRGBA(rgba, workW, workH, opts) {
   const centroids = kmeans(samples, Math.max(1, cfg.maxColors), 7)
   const centroidToPaletteIdx = centroids.map((c) => nearestPaletteIndex(c[0], c[1], c[2]))
 
-  // 合并近似色：如果多个 centroid 映射到几乎相同的调色板色，把后面的重新指到前面
-  // 这是解决"24 种米灰色"问题的关键：K-means 分出 24 类不代表玩家能分辨 24 类
   if (cfg.mergeSimilar) {
-    const remap = {}  // paletteIdx → 主色 paletteIdx（若被合并）
+    const remap = {}
     for (let i = 0; i < centroidToPaletteIdx.length; i++) {
       const pi = centroidToPaletteIdx[i]
       if (remap[pi] !== undefined) continue
@@ -351,7 +496,6 @@ function pixelizeRGBA(rgba, workW, workH, opts) {
         }
       }
     }
-    // 应用 remap
     for (let i = 0; i < centroidToPaletteIdx.length; i++) {
       const pi = centroidToPaletteIdx[i]
       if (remap[pi] !== undefined) centroidToPaletteIdx[i] = remap[pi]
@@ -397,7 +541,7 @@ function pixelizeRGBA(rgba, workW, workH, opts) {
   const usedColors = usedIdxOrdered.map((i) => PALETTE_RGB[i].color)
   return {
     level: {
-      id: 'photo-' + (opts && opts.stableId ? opts.stableId : ''),
+      id: 'photo-' + (cfg.stableId || ''),
       name: '我的照片',
       size,
       colors: usedColors,

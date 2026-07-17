@@ -1,181 +1,149 @@
 <view class="root">
-  <!-- Tab 切换 -->
-  <view class="tab-row">
-    <view
-      class="tab {{tab === 'library' ? 'tab-active' : ''}}"
-      data-tab="library"
-      bindtap="onSelectTab"
-      hover-class="none"
-    >
-      <text class="tab-text">素材库</text>
+  <view wx:if="{{step === 'pick'}}" class="pick-block">
+    <text class="hero-title">创建拼豆图纸</text>
+    <text class="hero-sub">上传图片，一键生成精美拼豆图纸</text>
+
+    <view class="style-section style-section-pick">
+      <text class="section-title">选择风格</text>
+      <view class="style-grid">
+        <view
+          wx:for="{{styles}}"
+          wx:key="key"
+          class="style-card {{styleKey === item.key ? 'style-card-active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onPickStyle"
+          hover-class="none"
+        >
+          <view class="style-card-top">
+            <text class="style-name">{{item.name}}</text>
+            <text wx:if="{{item.tag}}" class="style-tag">{{item.tag}}</text>
+          </view>
+          <text class="style-desc">{{item.desc}}</text>
+        </view>
+      </view>
+      <text class="style-note">带 AI 标签的风格走通义万相；需先开通云开发并配置 Key</text>
     </view>
-    <view
-      class="tab {{tab === 'photo' ? 'tab-active' : ''}}"
-      data-tab="photo"
-      bindtap="onSelectTab"
-      hover-class="none"
-    >
-      <text class="tab-text">照片转换</text>
+
+    <view class="pick-btn pressable" bindtap="onPick" hover-class="none">
+      <text class="pick-btn-text">选择照片</text>
     </view>
+    <text class="tip">建议主体清晰、背景干净；最大支持 96×96</text>
   </view>
 
-  <!-- ================= 素材库 ================= -->
-  <view wx:if="{{tab === 'library'}}" class="library-block">
-    <view wx:if="{{manifest.length === 0}}" class="library-empty">
-      <text class="library-empty-title">还没有内置素材</text>
-      <text class="library-empty-sub">往 images/levels/ 目录扔 PNG，再到 manifest.js 登记</text>
+  <view wx:else class="preview-block">
+    <view class="preview-hero">
+      <view class="preview-meta">
+        <text class="meta-label">实时预览 · {{styleName}}</text>
+        <text class="meta-value">{{size}}×{{size}} · {{colorCount}} 色 · {{beadTotal}} 颗</text>
+      </view>
+      <view class="preview-canvas-wrap preview-canvas-lg">
+        <canvas type="2d" id="cv-preview" class="preview-canvas"></canvas>
+        <view wx:if="{{busy}}" class="busy-mask">
+          <text class="busy-text">{{busyText}}</text>
+        </view>
+      </view>
     </view>
-    <view wx:else class="library-grid">
+
+    <view class="style-section">
+      <text class="section-title">选择风格</text>
+      <view class="style-grid">
+        <view
+          wx:for="{{styles}}"
+          wx:key="key"
+          class="style-card {{styleKey === item.key ? 'style-card-active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onPickStyle"
+          hover-class="none"
+        >
+          <view class="style-card-top">
+            <text class="style-name">{{item.name}}</text>
+            <text wx:if="{{item.tag}}" class="style-tag">{{item.tag}}</text>
+          </view>
+          <text class="style-desc">{{item.desc}}</text>
+        </view>
+      </view>
+      <view wx:if="{{styleUseAi}}" class="ai-row">
+        <view
+          class="switch-btn {{useAi ? 'switch-btn-on' : ''}}"
+          bindtap="onToggleAi"
+          hover-class="none"
+        >
+          <text class="switch-text">通义万相 AI · {{useAi ? 'ON' : 'OFF'}}</text>
+        </view>
+        <text class="ai-hint">{{aiHint}}</text>
+      </view>
+    </view>
+
+    <view class="section-title">参数设置</view>
+
+    <view class="row-config">
+      <text class="row-label">拼豆板宽度</text>
+      <view class="pill-row">
+        <view
+          wx:for="{{sizeOptions}}"
+          wx:key="*this"
+          class="pill {{size === item ? 'pill-active' : ''}}"
+          data-size="{{item}}"
+          bindtap="onPickSize"
+          hover-class="none"
+        >
+          <text class="pill-text">{{item}} 豆</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{imageMode !== 'pixel'}}" class="row-config">
+      <text class="row-label">颜色数 · MARD</text>
+      <view class="pill-row">
+        <view
+          wx:for="{{colorOptions}}"
+          wx:key="*this"
+          class="pill {{maxColors === item ? 'pill-active' : ''}}"
+          data-c="{{item}}"
+          bindtap="onPickColors"
+          hover-class="none"
+        >
+          <text class="pill-text">{{item}} 色</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{imageMode !== 'pixel'}}" class="switch-row">
       <view
-        wx:for="{{manifest}}"
-        wx:key="src"
-        class="library-card pressable"
-        data-i="{{index}}"
-        bindtap="onPickFromLibrary"
+        class="switch-btn {{removeBg ? 'switch-btn-on' : ''}}"
+        bindtap="onToggleBg"
         hover-class="none"
       >
-        <image class="library-thumb" src="{{item.src}}" mode="aspectFit"></image>
-        <text class="library-name">{{item.name}}</text>
-        <text class="library-meta">{{item.gridSize || 24}}×{{item.gridSize || 24}}</text>
+        <text class="switch-text">抠背景 · {{removeBg ? 'ON' : 'OFF'}}</text>
+      </view>
+      <view
+        class="switch-btn {{enhance ? 'switch-btn-on' : ''}}"
+        bindtap="onToggleEnhance"
+        hover-class="none"
+      >
+        <text class="switch-text">对比增强 · {{enhance ? 'ON' : 'OFF'}}</text>
       </view>
     </view>
-    <view wx:if="{{libraryBusy}}" class="busy-overlay">
-      <text class="busy-text">生成中…</text>
-    </view>
-  </view>
 
-  <!-- ================= 照片转拼豆 ================= -->
-  <view wx:if="{{tab === 'photo'}}">
-    <view wx:if="{{step === 'pick'}}" class="pick-block">
-      <text class="hero-title">照片转拼豆</text>
-      <text class="hero-sub">拍一张或选一张，一键变像素图纸</text>
-      <view class="pick-btn pressable" bindtap="onPick" hover-class="none">
-        <text class="pick-btn-text">选择照片</text>
+    <input
+      class="name-input"
+      placeholder="给图纸起个名字"
+      value="{{previewName}}"
+      bindinput="onNameChange"
+    />
+
+    <view class="action-row">
+      <view class="action-btn action-secondary" bindtap="onReChoose" hover-class="none">
+        <text>重选</text>
       </view>
-      <text class="tip">建议正方形照片，主体居中，背景干净</text>
-    </view>
-
-    <view wx:else class="preview-block">
-      <view class="row-2">
-        <view class="preview-card">
-          <text class="card-label">原图</text>
-          <image class="preview-img" src="{{sourceUri}}" mode="aspectFill"></image>
-        </view>
-        <view class="preview-card">
-          <text class="card-label">预览</text>
-          <view class="preview-canvas-wrap">
-            <canvas type="2d" id="cv-preview" class="preview-canvas"></canvas>
-            <view wx:if="{{busy}}" class="busy-mask">
-              <text class="busy-text">{{busyText}}</text>
-            </view>
-          </view>
-        </view>
+      <view class="action-btn action-secondary" bindtap="onPlay" hover-class="none">
+        <text>直接开拼</text>
       </view>
-
-      <view class="row-config">
-        <text class="row-label">类型</text>
-        <view class="pill-row">
-          <view
-            class="pill {{imageMode === 'auto' ? 'pill-active' : ''}}"
-            data-mode="auto"
-            bindtap="onPickImageMode"
-            hover-class="none"
-          >
-            <text class="pill-text">自动</text>
-          </view>
-          <view
-            class="pill {{imageMode === 'photo' ? 'pill-active' : ''}}"
-            data-mode="photo"
-            bindtap="onPickImageMode"
-            hover-class="none"
-          >
-            <text class="pill-text">照片</text>
-          </view>
-          <view
-            class="pill {{imageMode === 'pixel' ? 'pill-active' : ''}}"
-            data-mode="pixel"
-            bindtap="onPickImageMode"
-            hover-class="none"
-          >
-            <text class="pill-text">像素画</text>
-          </view>
-        </view>
-      </view>
-
-      <view wx:if="{{imageMode === 'auto' && detectedMode}}" class="detected-hint">
-        <text>已识别为{{detectedMode === 'pixel' ? '像素画（直采）' : '普通照片（K-means）'}}</text>
-      </view>
-
-      <view class="row-config">
-        <text class="row-label">网格</text>
-        <view class="pill-row">
-          <view
-            wx:for="{{sizeOptions}}"
-            wx:key="*this"
-            class="pill {{size === item ? 'pill-active' : ''}}"
-            data-size="{{item}}"
-            bindtap="onPickSize"
-            hover-class="none"
-          >
-            <text class="pill-text">{{item}}×{{item}}</text>
-          </view>
-        </view>
-      </view>
-
-      <view class="row-config">
-        <text class="row-label">颜色</text>
-        <view class="pill-row">
-          <view
-            wx:for="{{colorOptions}}"
-            wx:key="*this"
-            class="pill {{maxColors === item ? 'pill-active' : ''}}"
-            data-c="{{item}}"
-            bindtap="onPickColors"
-            hover-class="none"
-          >
-            <text class="pill-text">{{item}} 色</text>
-          </view>
-        </view>
-      </view>
-
-      <view class="switch-row">
-        <view
-          class="switch-btn {{removeBg ? 'switch-btn-on' : ''}}"
-          bindtap="onToggleBg"
-          hover-class="none"
-        >
-          <text class="switch-text">抠背景 · {{removeBg ? 'ON' : 'OFF'}}</text>
-        </view>
-        <view
-          class="switch-btn {{enhance ? 'switch-btn-on' : ''}}"
-          bindtap="onToggleEnhance"
-          hover-class="none"
-        >
-          <text class="switch-text">对比增强 · {{enhance ? 'ON' : 'OFF'}}</text>
-        </view>
-      </view>
-
-      <input
-        class="name-input"
-        placeholder="给它起个名字"
-        value="{{previewName}}"
-        bindinput="onNameChange"
-      />
-
-      <view class="action-row">
-        <view class="action-btn action-secondary" bindtap="onReChoose" hover-class="none">
-          <text>重选</text>
-        </view>
-        <view class="action-btn action-secondary" bindtap="onSave" hover-class="none">
-          <text>存图纸</text>
-        </view>
-        <view class="action-btn action-primary" bindtap="onPlay" hover-class="none">
-          <text>直接开拼</text>
-        </view>
+      <view class="action-btn action-primary" bindtap="onSave" hover-class="none">
+        <text>保存并查看</text>
       </view>
     </view>
   </view>
 
-  <!-- 隐藏的工作 canvas -->
   <canvas type="2d" id="cv-work" class="work-canvas"></canvas>
 </view>

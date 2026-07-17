@@ -1,0 +1,139 @@
+<view class="root">
+  <view class="tabs">
+    <view
+      class="tab {{viewMode === 'source' ? 'tab-active' : ''}}"
+      data-mode="source"
+      bindtap="onPickView"
+      hover-class="none"
+    >
+      <text>原图</text>
+    </view>
+    <view
+      class="tab {{viewMode === 'bead' ? 'tab-active' : ''}}"
+      data-mode="bead"
+      bindtap="onPickView"
+      hover-class="none"
+    >
+      <text>拼豆图</text>
+    </view>
+    <view
+      class="tab {{viewMode === 'blueprint' ? 'tab-active' : ''}}"
+      data-mode="blueprint"
+      bindtap="onPickView"
+      hover-class="none"
+    >
+      <text>图纸</text>
+    </view>
+  </view>
+
+  <view class="grid-row">
+    <text class="grid-label">粗线</text>
+    <view
+      wx:for="{{majorOptions}}"
+      wx:key="*this"
+      class="pill {{majorEvery === item ? 'pill-active' : ''}}"
+      data-n="{{item}}"
+      bindtap="onPickMajor"
+      hover-class="none"
+    >
+      <text>{{item}}格</text>
+    </view>
+  </view>
+
+  <scroll-view class="tool-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="tool-row">
+      <view class="tool {{editMode ? 'tool-active' : ''}}" bindtap="onToggleEdit" hover-class="none">
+        <text>修豆块</text>
+      </view>
+      <view class="tool {{multiSelect ? 'tool-active' : ''}}" bindtap="onToggleMulti" hover-class="none">
+        <text>多选</text>
+      </view>
+      <view class="tool" bindtap="onMirror" hover-class="none">
+        <text>左右镜像</text>
+      </view>
+      <view class="tool" bindtap="onRemoveBg" hover-class="none">
+        <text>去除白底</text>
+      </view>
+      <view class="tool {{canUndo ? '' : 'tool-disabled'}}" bindtap="onUndo" hover-class="none">
+        <text>撤销</text>
+      </view>
+      <view class="tool {{canRedo ? '' : 'tool-disabled'}}" bindtap="onRedo" hover-class="none">
+        <text>重做</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{editMode}}" class="edit-tip">
+    <text wx:if="{{paintColor}}">画笔 {{paintCode}} · 点格子上色{{multiSelect ? '（多选后再点「改选中」）' : ''}}</text>
+    <text wx:else>先在下方选一个颜色作画笔</text>
+  </view>
+
+  <view class="stage">
+    <image
+      wx:if="{{viewMode === 'source' && sourceUri}}"
+      class="source-img"
+      src="{{sourceUri}}"
+      mode="aspectFit"
+    ></image>
+    <view wx:elif="{{viewMode === 'source'}}" class="source-empty">
+      <text>没有保存原图</text>
+    </view>
+    <canvas
+      wx:else
+      type="2d"
+      id="cv-pattern"
+      class="pattern-canvas"
+      style="width:{{canvasCssPx}}px;height:{{canvasCssPx}}px;"
+      bindtouchstart="onCanvasTouch"
+    ></canvas>
+  </view>
+
+  <view class="stats">
+    <text>总豆数 {{total}}</text>
+    <text>颜色数 {{colorCount}}</text>
+    <text>尺寸 {{size}}×{{size}}</text>
+  </view>
+
+  <scroll-view class="inventory" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="inv-row">
+      <view
+        wx:for="{{inventory}}"
+        wx:key="key"
+        class="inv-item {{highlightKey === item.key ? 'inv-item-active' : ''}} {{paintKey === item.key ? 'inv-item-paint' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onTapInventory"
+        hover-class="none"
+      >
+        <view class="inv-swatch" style="background-color:{{item.hex}};"></view>
+        <view class="inv-texts">
+          <text class="inv-code">{{item.code}}</text>
+          <text class="inv-count">{{item.count}}</text>
+        </view>
+        <view class="inv-change" data-key="{{item.key}}" catchtap="onReplaceColor" hover-class="none">
+          <text>改</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{multiSelect && selectedCount > 0}}" class="multi-bar">
+    <text>已选 {{selectedCount}} 格</text>
+    <view class="multi-btn" bindtap="onApplySelection" hover-class="none">
+      <text>改选中</text>
+    </view>
+    <view class="multi-btn" bindtap="onClearSelection" hover-class="none">
+      <text>清空</text>
+    </view>
+  </view>
+
+  <view class="actions">
+    <view class="btn" bindtap="onSaveAlbum" hover-class="none">
+      <text>存图纸到相册</text>
+    </view>
+    <view class="btn btn-primary" bindtap="onPlay" hover-class="none">
+      <text>开始拼</text>
+    </view>
+  </view>
+
+  <canvas type="2d" id="cv-export" class="export-canvas"></canvas>
+</view>
