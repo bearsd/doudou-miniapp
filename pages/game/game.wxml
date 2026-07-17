@@ -73,23 +73,25 @@
   <view class="tray-wrap">
     <view class="tray-box">
       <view wx:if="{{activeKey}}" class="guide-hand">☝</view>
-      <view class="tray-row">
-        <view
-          wx:for="{{colors}}"
-          wx:key="key"
-          id="tray-cell-{{item.key}}"
-          class="tray-cell {{activeKey === item.key ? 'tray-cell-active' : ''}} {{item.remaining <= 0 ? 'tray-cell-empty' : ''}}"
-          data-key="{{item.key}}"
-          bindtap="onSelectColor"
-          hover-class="none"
-        >
-          <view class="tray-hole">
-            <view wx:if="{{item.remaining > 0}}" class="tray-bead" style="background-color:{{item.hex}};"></view>
+      <scroll-view class="tray-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+        <view class="tray-row">
+          <view
+            wx:for="{{colors}}"
+            wx:key="key"
+            id="tray-cell-{{item.key}}"
+            class="tray-cell {{activeKey === item.key ? 'tray-cell-active' : ''}} {{item.remaining <= 0 ? 'tray-cell-empty' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onSelectColor"
+            hover-class="none"
+          >
+            <view class="tray-hole">
+              <view wx:if="{{item.remaining > 0}}" class="tray-bead" style="background-color:{{item.hex}};"></view>
+            </view>
+            <text class="tray-code">{{item.code}}</text>
+            <text class="tray-remaining">×{{item.remaining}}</text>
           </view>
-          <text class="tray-code">{{item.code}}</text>
-          <text class="tray-remaining">×{{item.remaining}}</text>
         </view>
-      </view>
+      </scroll-view>
     </view>
     <text class="tip">{{tip}}</text>
   </view>

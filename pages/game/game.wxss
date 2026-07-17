@@ -171,28 +171,38 @@
   position: relative;
   background: #FFF9EC;
   border-radius: 18rpx;
-  padding: 18rpx 20rpx 16rpx;
+  padding: 18rpx 0 16rpx;
+  width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   box-shadow: 0 10rpx 22rpx rgba(74, 58, 94, 0.18),
               inset 0 2rpx 0 rgba(255, 255, 255, 0.85),
               inset 0 -3rpx 0 rgba(180, 150, 110, 0.12);
 }
 
+/* 横向滚动容器 —— 颜色多时可左右滑动 */
+.tray-scroll {
+  width: 100%;
+  white-space: nowrap;
+  padding: 8rpx 20rpx 4rpx;
+  box-sizing: border-box;
+}
+
 .tray-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
   gap: 10rpx;
-  row-gap: 10rpx;
-  justify-content: center;
+  padding: 6rpx 0 14rpx;
+  align-items: flex-start;
 }
 
 .tray-cell {
-  display: flex;
+  display: inline-flex;
   flex-direction: column;
   align-items: center;
   gap: 3rpx;
   padding: 4rpx 2rpx 2rpx;
-  min-width: 50rpx;
+  width: 60rpx;
+  flex-shrink: 0;
   border-radius: 999rpx;
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
