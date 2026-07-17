@@ -39,6 +39,13 @@ function formatDuration(ms) {
   return ss + ' 秒'
 }
 
+function placedAll(placedCounts, targetCounts) {
+  for (const k of Object.keys(targetCounts)) {
+    if ((placedCounts[k] || 0) < targetCounts[k]) return false
+  }
+  return true
+}
+
 function cloneFilled(filled) {
   return filled.map((row) => row.slice())
 }
@@ -67,6 +74,7 @@ Page({
     statsText: '',
     previewUri: '',
     artworkSaved: false,
+    quickFilling: false,
     // 双指缩放/拖动
     scale: 1,
     tx: 0,
@@ -934,6 +942,62 @@ Page({
     })
     this.drawSelectionOverlay(next)
     if (next) this.ensureAnimLoop()
+  },
+
+  // 一键快拼 —— 逐颗自动放豆子，25ms 一颗（视觉上"哗啦啦"填满），全部结束触发完成
+  onQuickFill() {
+    if (this.data.quickFilling) return
+    if (this.data.ironing || this.data.showCompletion) return
+    // 收集所有尚未填的目标格
+    const size = this.level.size
+    const remaining = []
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const target = this.level.grid[r][c]
+        if (target && !this.filled[r][c]) remaining.push([r, c, target])
+      }
+    }
+    if (remaining.length === 0) return
+    // 一次性存历史（快拼视为一步）
+    this.pushHistory()
+    wx.vibrateShort({ type: 'medium' })
+    this.setData({ quickFilling: true })
+
+    // 逐颗填。间隔按总数动态：颗数少慢一点看得清，颗数多快一点别等太久
+    const total = remaining.length
+    const interval = total < 60 ? 30 : total < 200 ? 15 : 6
+    let i = 0
+    const step = () => {
+      if (this.destroyed) return
+      const now = Date.now()
+      // 一次可能填多颗（interval 太小时用批量以稳帧率）
+      const batchSize = interval < 10 ? Math.ceil(20 / interval) : 1
+      for (let b = 0; b < batchSize && i < remaining.length; b++, i++) {
+        const [r, c, key] = remaining[i]
+        this.filled[r][c] = key
+        this.placedCounts[key] = (this.placedCounts[key] || 0) + 1
+        this.paintBeadCell(r, c, this.paletteByKey[key])
+      }
+      // 每几颗刷一次进度，避免 setData 抖屏
+      if (i % 20 === 0 || i >= remaining.length) {
+        const placed = Object.values(this.placedCounts).reduce((a, b) => a + b, 0)
+        this.setData({
+          placed,
+          colors: this.buildColorsData(),
+        })
+      }
+      if (i < remaining.length) {
+        setTimeout(step, interval)
+      } else {
+        this.stepCount++
+        audio.play('pop')
+        this.setData({ quickFilling: false })
+        if (placedAll(this.placedCounts, this.targetCounts)) {
+          this.onCompleted()
+        }
+      }
+    }
+    setTimeout(step, interval)
   },
 
   onCycleMirror() {

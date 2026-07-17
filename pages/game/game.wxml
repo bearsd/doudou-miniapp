@@ -16,6 +16,13 @@
 
   <view class="toolbar">
     <view
+      class="tool-btn tool-btn-primary {{quickFilling ? 'tool-btn-disabled' : ''}}"
+      bindtap="onQuickFill"
+      hover-class="none"
+    >
+      <text class="tool-btn-text">{{quickFilling ? '拼豆中…' : '一键快拼'}}</text>
+    </view>
+    <view
       class="tool-btn {{mirror !== 'none' ? 'tool-btn-active' : ''}}"
       bindtap="onCycleMirror"
       hover-class="none"

@@ -92,6 +92,17 @@
   background: var(--color-accent);
   box-shadow: 0 4rpx 12rpx rgba(255, 158, 195, 0.35);
 }
+.tool-btn-primary {
+  background: linear-gradient(135deg, #FFC77D 0%, #FF9EC3 100%);
+  box-shadow: 0 4rpx 14rpx rgba(255, 158, 195, 0.45);
+}
+.tool-btn-primary .tool-btn-text {
+  color: #FFFFFF;
+}
+.tool-btn-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
 .tool-btn-text {
   color: var(--color-ink-dim);
   font-size: 22rpx;
