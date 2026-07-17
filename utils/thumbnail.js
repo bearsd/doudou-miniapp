@@ -1,28 +1,9 @@
 // utils/thumbnail.js —— 关卡缩略图（与主玩法视觉一致）
+//
+// 直接按图纸原始 size 画。不做 downsample —— 缩略图就是"这张图纸的
+// 完成态预览"，压缩会改变图案本身，玩家看到的就该是他要玩的样子。
 
 const { drawBead, drawEmptySlot, beadLayout } = require('./bead.js')
-
-// 缩略图最大分辨率 24×24；再大就 downsample。
-// 之所以从 32 降到 24：卡片本身小（~140px），32×32 = 每格 4px 已经
-// 到降级门槛，24×24 = 每格 5-6px 能保留完整拼豆立体感。
-// 视觉抓大放小：宁可少一点像素密度，也要每颗豆子清晰。
-const MAX_CELLS = 24
-
-function downsampleGrid(grid, maxSize) {
-  const srcSize = grid.length
-  if (srcSize <= maxSize) return grid
-  const out = new Array(maxSize)
-  for (let i = 0; i < maxSize; i++) out[i] = new Array(maxSize).fill(null)
-  const block = srcSize / maxSize
-  for (let y = 0; y < maxSize; y++) {
-    for (let x = 0; x < maxSize; x++) {
-      const sy = Math.min(srcSize - 1, Math.floor(y * block + block / 2))
-      const sx = Math.min(srcSize - 1, Math.floor(x * block + block / 2))
-      out[y][x] = grid[sy][sx]
-    }
-  }
-  return out
-}
 
 // ctx: canvas 2D context
 // canvasPx: 画布物理像素边长（已含 dpr 缩放）
@@ -31,7 +12,7 @@ function downsampleGrid(grid, maxSize) {
 //
 // 缩略图 = 熨烫完成后的成品预览
 function drawLevelThumbnail(ctx, canvasPx, level, bgColor) {
-  const grid = downsampleGrid(level.grid, MAX_CELLS)
+  const grid = level.grid
   const n = grid.length
 
   const palette = {}
