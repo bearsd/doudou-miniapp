@@ -2,7 +2,11 @@
 
 const { drawBead, drawEmptySlot, beadLayout } = require('./bead.js')
 
-const MAX_CELLS = 32   // 缩略图最大分辨率 32×32；再大就 downsample
+// 缩略图最大分辨率 24×24；再大就 downsample。
+// 之所以从 32 降到 24：卡片本身小（~140px），32×32 = 每格 4px 已经
+// 到降级门槛，24×24 = 每格 5-6px 能保留完整拼豆立体感。
+// 视觉抓大放小：宁可少一点像素密度，也要每颗豆子清晰。
+const MAX_CELLS = 24
 
 function downsampleGrid(grid, maxSize) {
   const srcSize = grid.length
@@ -38,12 +42,12 @@ function drawLevelThumbnail(ctx, canvasPx, level, bgColor) {
   roundRect(ctx, 0, 0, canvasPx, canvasPx, outerR)
   ctx.fill()
 
-  const pad = Math.max(3, Math.floor(canvasPx * 0.05))
+  const pad = Math.max(2, Math.floor(canvasPx * 0.03))
   const inner = canvasPx - pad * 2
   const cell = inner / n
 
-  // 每格 < 4px：直接扁平色块
-  if (cell < 4) {
+  // 每格 < 3px：直接扁平色块（放弃立体感换性能，实在太小画细节就是噪点）
+  if (cell < 3) {
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const k = grid[y][x]
